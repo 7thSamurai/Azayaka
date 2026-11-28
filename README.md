@@ -155,7 +155,7 @@ Sorry, but I don't currently have a Windows Dev machine, but I should have a set
 
 ## Copyright
 
-Azayaka is licensed under GPL3.
-Copyright © 2020-2021 Zach Collins
+Azayaka is licensed under MIT.
+Copyright © 2020-2026 Zach Collins
 
 "Game Boy" and "Game Boy Color" are trademarks of Nintendo. Azayaka is not affiliated with Nintendo in any way.

@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2020-2026 Zachary Collins
+#
+# SPDX-License-Identifier: MIT
+
 add_library(core STATIC
 	component.cpp
 	gameboy.cpp
