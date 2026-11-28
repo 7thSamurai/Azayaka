@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2020-2026 Zachary Collins
+#
+# SPDX-License-Identifier: MIT
+
 add_library(common STATIC
 	binary_file.cpp
 	bmp.cpp
