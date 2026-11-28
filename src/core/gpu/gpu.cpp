@@ -1,17 +1,6 @@
-// Copyright (C) 2020-2021 Zach Collins <the_7thSamurai@protonmail.com>
+// SPDX-FileCopyrightText: 2020-2026 Zachary Collins
 //
-// Azayaka is free software: you can redistribute it and/or modify
-// it under the terms of the GNU General Public License as published by
-// the Free Software Foundation, either version 3 of the License, or
-// (at your option) any later version.
-//
-// Azayaka is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
-// GNU General Public License for more details.
-//
-// You should have received a copy of the GNU General Public License
-// along with Azayaka. If not, see <https://www.gnu.org/licenses/>.
+// SPDX-License-Identifier: MIT
 
 #include "core/gpu/gpu.hpp"
 #include "core/gameboy.hpp"
@@ -36,6 +25,7 @@ Gpu::Gpu(GameBoy *gb) : Component(gb) {
 
     window_y = 0;
     window_x = 0;
+    window_counter = 0;
 
     scroll_x   = 0;
     scroll_y   = 0;
@@ -331,6 +321,7 @@ void Gpu::tick() {
                 if (scan_line == 154) {
                     set_mode(Mode_Oam);
                     scan_line = 0;
+                    window_counter = 0;
 
                     check_lyc();
                     check_stat_intr();
@@ -490,7 +481,7 @@ void Gpu::render_window_scanline() {
     Color *buffer = &screen_buffer[scan_line * 160];
 
     // Get the Relative Window Position
-    byte win_y = scan_line - window_y;
+    byte win_y = window_counter++;
 
     // Find where the tile-map is
     word map_offset = lcdc.window_map();
@@ -624,7 +615,7 @@ void Gpu::render_sprite_scanline() {
 
             if (gb->gbc_mode) {
                 if (lcdc.background_on()) { // Master priority on CGB
-                    if (scan_line_row_priority[pixel_x])
+                    if (scan_line_row_priority[pixel_x] && scan_line_row[pixel_x])
                         continue;
 
                     else if (s->priority() && scan_line_row[pixel_x])
@@ -697,6 +688,7 @@ void Gpu::save_state(State &state) {
 
     state.write8(window_y);
     state.write8(window_x);
+    state.write8(window_counter);
 
     state.write8(scroll_x);
     state.write8(scroll_y);
@@ -736,8 +728,9 @@ void Gpu::load_state(State &state) {
     timer     = state.read32();
     off_clock = state.read32();
 
-    window_y   = state.read8();
-    window_x   = state.read8();
+    window_y       = state.read8();
+    window_x       = state.read8();
+    window_counter = state.read8();
 
     scroll_x   = state.read8();
     scroll_y   = state.read8();

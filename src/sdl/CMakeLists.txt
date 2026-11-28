@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2020-2026 Zachary Collins
+#
+# SPDX-License-Identifier: MIT
+
 project(Azayaka-sdl)
 
 add_executable(Azayaka-sdl
