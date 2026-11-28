@@ -1,17 +1,6 @@
-// Copyright (C) 2020-2022 Zach Collins <the_7thSamurai@protonmail.com>
+// SPDX-FileCopyrightText: 2020-2026 Zachary Collins
 //
-// Azayaka is free software: you can redistribute it and/or modify
-// it under the terms of the GNU General Public License as published by
-// the Free Software Foundation, either version 3 of the License, or
-// (at your option) any later version.
-//
-// Azayaka is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
-// GNU General Public License for more details.
-//
-// You should have received a copy of the GNU General Public License
-// along with Azayaka. If not, see <https://www.gnu.org/licenses/>.
+// SPDX-License-Identifier: MIT
 
 #include "tester/tester.hpp"
 #include "tester/csv_file.hpp"
@@ -43,7 +32,7 @@ bool Tester::run(const std::string &results_csv, const std::vector<std::string> 
     }
 
     std::cout << "\r\033[1;92m[======]\033[0m Starting Azayaka Tester..." << std::endl;
-    std::cout << "\r\033[1;92m[======]\033[0m Copyright (C) 2020-2022 Zach Collins" << std::endl;
+    std::cout << "\r\033[1;92m[======]\033[0m Copyright (C) 2020-2026 Zach Collins" << std::endl;
 
     // Attempt to load the correct results CSV
     CsvFile correct_results;
