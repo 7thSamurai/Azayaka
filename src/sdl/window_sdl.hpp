@@ -5,11 +5,10 @@
 #pragma once
 
 #include <string>
+#include <SDL3/SDL.h>
 
 class Display;
 class Color;
-
-struct SDL_Window;
 
 class WindowSDL
 {
@@ -37,7 +36,7 @@ public:
 
 protected:
     SDL_Window *window;
-    void *gl_context;
+    SDL_GLContext gl_context;
 
     Display *display;
 };

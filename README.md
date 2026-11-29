@@ -101,7 +101,7 @@ Note: You can map different keys to the buttons by editing Azayaka's INI file.
 Requires [CMake](https://cmake.org)
 
 ### Dependencies
-- SDL2: For the frontend.
+- SDL3: For the frontend.
 - libpng: For **PNG** screenshots. If you don't have it, **BMPs** will be used instead.
 - OpenGL: For hardware accelerated graphics. If you don't have it, SDL will be used for the rendering.
 

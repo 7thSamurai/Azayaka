@@ -4,7 +4,8 @@
 
 #include <iostream>
 #include <vector>
-#include <SDL.h>
+#include <SDL3/SDL.h>
+#include <SDL3/SDL_main.h>
 
 #include "sdl/window_sdl.hpp"
 #include "sdl/input_sdl.hpp"
@@ -25,9 +26,9 @@
 #include "core/accessory/printer.hpp"
 
 #ifdef __APPLE__
-#define MODIFIER KMOD_GUI
+#define MODIFIER SDL_KMOD_GUI
 #else
-#define MODIFIER KMOD_CTRL
+#define MODIFIER SDL_KMOD_CTRL
 #endif
 
 void print_usage(char *arg0, const std::vector <Option*> &options);
@@ -179,27 +180,27 @@ int main(int argc, char **argv) {
         frame_start = SDL_GetPerformanceCounter();
 
         while (SDL_PollEvent(&event)) {
-            if (event.type == SDL_QUIT)
+            if (event.type == SDL_EVENT_QUIT)
                 running = 0;
 
-            else if (event.type == SDL_WINDOWEVENT && event.window.event == SDL_WINDOWEVENT_RESIZED)
+            else if (event.type == SDL_EVENT_WINDOW_RESIZED)
                 window.resize(event.window.data1, event.window.data2, link ? 1 : 0);
 
-            else if (event.type == SDL_DROPFILE) {
+            else if (event.type == SDL_EVENT_DROP_FILE) {
                 // TODO
             }
 
-            else if (event.type == SDL_KEYDOWN) {
-                switch (event.key.keysym.sym) {
-                    case SDLK_f: // Fullscreen
-                        if (event.key.keysym.mod & MODIFIER) {
+            else if (event.type == SDL_EVENT_KEY_DOWN) {
+                switch (event.key.key) {
+                    case SDLK_F: // Fullscreen
+                        if (event.key.mod & MODIFIER) {
                             fullscreen = !fullscreen;
                             window.set_fullscreen(fullscreen);
                         }
                         break;
 
-                    case SDLK_p: // Pause
-                        if (event.key.keysym.mod & MODIFIER) {
+                    case SDLK_P: // Pause
+                        if (event.key.mod & MODIFIER) {
                             pause = !pause;
 
                             if (pause) {
@@ -217,16 +218,16 @@ int main(int argc, char **argv) {
                         }
                         break;
 
-                    case SDLK_c: // Debugger Keyboard-Interrupt
-                        if (event.key.keysym.mod & MODIFIER && debug_option.get_debug()) {
+                    case SDLK_C: // Debugger Keyboard-Interrupt
+                        if (event.key.mod & MODIFIER && debug_option.get_debug()) {
                             debugger.set_activated(1);
                             window.set_status_text("Debug-Mode", -1);
                             window.update(gb.get_screen_buffer());
                         }
                         break;
 
-                    case SDLK_r: // Reset
-                        if (event.key.keysym.mod) {
+                    case SDLK_R: // Reset
+                        if (event.key.mod) {
                             gb.reset();
                             gb.bind_input(input);
                             gb.bind_audio_driver(&audio_driver);
@@ -284,16 +285,16 @@ int main(int argc, char **argv) {
 
                     default:
                         // Save-States
-                        if (event.key.keysym.sym >= SDLK_F1 && event.key.keysym.sym <= SDLK_F10) {
-                            std::string num = std::to_string(event.key.keysym.sym - SDLK_F1 + 1);
-                            if (event.key.keysym.sym < SDLK_F10)
+                        if (event.key.key >= SDLK_F1 && event.key.key <= SDLK_F10) {
+                            std::string num = std::to_string(event.key.key - SDLK_F1 + 1);
+                            if (event.key.key < SDLK_F10)
                                 num = " #0" + num;
                             else
                                 num = " #" + num;
 
                             std::string path = File::remove_extension(rom_path) + num + ".state";
 
-                            if (event.key.keysym.mod & MODIFIER) { // Save
+                            if (event.key.mod & MODIFIER) { // Save
                                 if (gb.save_state(path) != -1)
                                     window.set_status_text("Saved State"+num, 2);
                                 else
@@ -314,8 +315,8 @@ int main(int argc, char **argv) {
                 }
             }
 
-            else if (event.type == SDL_KEYUP) {
-                switch (event.key.keysym.sym) {
+            else if (event.type == SDL_EVENT_KEY_UP) {
+                switch (event.key.key) {
                     case SDLK_LSHIFT: // Turbo
                     case SDLK_RSHIFT:
                         if (!pause) {

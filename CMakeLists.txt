@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.8)
+cmake_minimum_required(VERSION 3.16)
 
 set(CMAKE_CXX_STANDARD 17)
 
@@ -20,8 +20,8 @@ endif()
 
 include_directories(src)
 
-find_package(SDL2)
-if (SDL2_FOUND)
+find_package(SDL3)
+if (SDL3_FOUND)
 	add_subdirectory(src/sdl)
 endif()
 

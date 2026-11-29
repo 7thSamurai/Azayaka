@@ -8,11 +8,11 @@
 #include "core/display/display.hpp"
 #include "common/logger.hpp"
 
-#include <SDL.h>
-#include <SDL_opengl.h>
+#include <SDL3/SDL.h>
+#include <SDL3/SDL_opengl.h>
 
 WindowSDL::WindowSDL() {
-    if (SDL_InitSubSystem(SDL_INIT_VIDEO) < 0)
+    if (!SDL_InitSubSystem(SDL_INIT_VIDEO))
         LOG_ERROR("Unable to initialize video subsystem");
     else
         LOG_DEBUG("Initialized video subsystem");
@@ -28,7 +28,7 @@ WindowSDL::~WindowSDL() {
         SDL_DestroyWindow(window);
 
     if (gl_context != nullptr)
-        SDL_GL_DeleteContext(gl_context);
+        SDL_GL_DestroyContext(gl_context);
 
     if (display != nullptr)
         delete display;
@@ -39,10 +39,10 @@ int WindowSDL::create(const std::string &title, float scale, bool multiplayer, b
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
 
-    if (multiplayer)
-        window = SDL_CreateWindow(title.c_str(), SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, 320*scale, 144*scale, SDL_WINDOW_OPENGL);
-    else
-        window = SDL_CreateWindow(title.c_str(), SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, 160*scale, 144*scale, SDL_WINDOW_OPENGL);
+    int win_w = multiplayer ? static_cast<int>(320*scale) : static_cast<int>(160*scale);
+    int win_h = static_cast<int>(144*scale);
+
+    window = SDL_CreateWindow(title.c_str(), win_w, win_h, SDL_WINDOW_OPENGL);
 
     if (window == NULL) {
         LOG_ERROR("Unable to create window: " + std::string(SDL_GetError()));
@@ -70,7 +70,7 @@ int WindowSDL::create(const std::string &title, float scale, bool multiplayer, b
 
         // Make sure the the OpenGL Version is new enough
         if (major*100 + minor < 303) {
-            SDL_GL_DeleteContext(gl_context);
+            SDL_GL_DestroyContext(gl_context);
             gl_context = nullptr;
 
             LOG_NOTICE("Could not get new enough OpenGL(3.3 required), falling back to SDL video-driver");
@@ -88,9 +88,9 @@ int WindowSDL::create(const std::string &title, float scale, bool multiplayer, b
     display = new DisplaySDL(window);
 #endif
 
-    SDL_SetWindowResizable(window, SDL_TRUE);
+    SDL_SetWindowResizable(window, true);
     SDL_SetWindowMinimumSize(window, multiplayer ? 320 : 160, 144);
-    SDL_ShowCursor(0);
+    SDL_HideCursor();
 
     if (multiplayer)
         display->resize(320*scale, 144*scale, 1);
@@ -140,11 +140,11 @@ void WindowSDL::resize(int w, int h, int num) {
 void WindowSDL::set_fullscreen(bool fullscreen) {
     if (fullscreen) {
         LOG_DEBUG("Switching to fullscreen");
-        SDL_SetWindowFullscreen(window, SDL_WINDOW_FULLSCREEN_DESKTOP);
+        SDL_SetWindowFullscreen(window, true);
     }
     else {
         LOG_DEBUG("Switching back from fullscreen");
-        SDL_SetWindowFullscreen(window, 0);
+        SDL_SetWindowFullscreen(window, false);
     }
 }
 
