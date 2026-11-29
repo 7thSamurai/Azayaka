@@ -6,9 +6,9 @@
 #include "common/opengl/shader.hpp"
 #include "common/opengl/texture.hpp"
 #include "common/opengl/gl.hpp"
+#include "common/logger.hpp"
 
 #include <SDL3/SDL.h>
-#include <iostream>
 
 static const GLfloat vertices[] = {
     -1.0f,  1.0f,
@@ -32,6 +32,10 @@ static const GLfloat tex_coords[] = {
 
 DisplayGL::DisplayGL(SDL_Window *window) {
     this->window = window;
+    texture = nullptr;
+    shader = nullptr;
+    vao = 0;
+    vbo = 0;
 
     glGenVertexArrays(1, &vao);
     glBindVertexArray(vao);
@@ -40,9 +44,14 @@ DisplayGL::DisplayGL(SDL_Window *window) {
     texture->create();
 
     const char *base_path = SDL_GetBasePath();
+    std::string shader_dir;
+    if (base_path != nullptr)
+        shader_dir = base_path;
+    else
+        LOG_WARNING("SDL_GetBasePath failed, loading shaders relative to working directory: " + std::string(SDL_GetError()));
 
     shader = new GL::Shader;
-    shader->create(std::string(base_path)+"data/shaders/vertex.glsl", std::string(base_path)+"data/shaders/frag.glsl");
+    shader->create(shader_dir + "data/shaders/vertex.glsl", shader_dir + "data/shaders/frag.glsl");
 
     glGenBuffers(1, &vbo);
     glBindBuffer(GL_ARRAY_BUFFER, vbo);
@@ -54,13 +63,26 @@ DisplayGL::DisplayGL(SDL_Window *window) {
 
 DisplayGL::~DisplayGL() {
     delete texture;
-    delete shader;
+    texture = nullptr;
 
-    glDeleteVertexArrays(1, &vao);
-    glDeleteBuffers(1, &vbo);
+    delete shader;
+    shader = nullptr;
+
+    if (vao != 0) {
+        glDeleteVertexArrays(1, &vao);
+        vao = 0;
+    }
+
+    if (vbo != 0) {
+        glDeleteBuffers(1, &vbo);
+        vbo = 0;
+    }
 }
 
 void DisplayGL::display(int index) {
+    if (texture == nullptr || shader == nullptr)
+        return;
+
     texture->update(video_buffer, display_width, display_height);
 
     glViewport(offset_x + (index*correct_width), offset_y, correct_width, correct_height);
@@ -90,5 +112,6 @@ void DisplayGL::clear() {
 }
 
 void DisplayGL::show() {
-    SDL_GL_SwapWindow(window);
+    if (window != nullptr)
+        SDL_GL_SwapWindow(window);
 }

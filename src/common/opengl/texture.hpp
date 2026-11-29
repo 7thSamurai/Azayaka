@@ -14,6 +14,9 @@ public:
     Texture();
     ~Texture();
 
+    Texture(const Texture &) = delete;
+    Texture &operator=(const Texture &) = delete;
+
     void create();
     void destroy();
 

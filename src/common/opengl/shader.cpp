@@ -18,25 +18,48 @@ Shader::Shader() {
 }
 
 Shader::Shader(const std::string &vertex_path, const std::string &frag_path) {
+    vertex_shader = 0;
+    frag_shader   = 0;
+    program       = 0;
     create(vertex_path, frag_path);
 }
 
 Shader::~Shader() {
-    LOG_DEBUG("Deleting OpenGL stuff");
+    destroy();
+}
+
+void Shader::destroy() {
+    if (program || vertex_shader || frag_shader)
+        LOG_DEBUG("Deleting OpenGL stuff");
 
     if (program) {
-        glDetachShader(program, vertex_shader);
-        glDetachShader(program, frag_shader);
+        if (vertex_shader) glDetachShader(program, vertex_shader);
+        if (frag_shader)   glDetachShader(program, frag_shader);
         glDeleteProgram(program);
+        program = 0;
     }
 
-    if (vertex_shader) glDeleteShader(vertex_shader);
-    if (frag_shader)   glDeleteShader(frag_shader);
+    if (vertex_shader) {
+        glDeleteShader(vertex_shader);
+        vertex_shader = 0;
+    }
+
+    if (frag_shader) {
+        glDeleteShader(frag_shader);
+        frag_shader = 0;
+    }
 }
 
 void Shader::create(const std::string &vertex_path, const std::string &frag_path) {
+    destroy();
+
     vertex_shader = create_shader(vertex_path, GL_VERTEX_SHADER);
     frag_shader   = create_shader(frag_path, GL_FRAGMENT_SHADER);
+
+    if (!vertex_shader || !frag_shader) {
+        destroy();
+        return;
+    }
 
     program = glCreateProgram();
 
@@ -54,22 +77,31 @@ void Shader::create(const std::string &vertex_path, const std::string &frag_path
 }
 
 void Shader::use() const {
-    glUseProgram(program);
+    if (program)
+        glUseProgram(program);
 }
 
 void Shader::uniform1i(const std::string &name, int value) {
+    if (!program)
+        return;
+
     glUniform1i(find_uniform_location(name), value);
 }
 
 void Shader::uniform1f(const std::string &name, float value) {
+    if (!program)
+        return;
+
     glUniform1f(find_uniform_location(name), value);
 }
 
 int Shader::create_shader(const std::string &file_path, int type) {
     std::ifstream file(file_path);
 
-    if (!file.is_open())
+    if (!file.is_open()) {
         LOG_ERROR("Unable to open shader source-file: " + file_path);
+        return 0;
+    }
     else
         LOG_DEBUG("Opened shader source-file: " + file_path);
 
@@ -96,6 +128,9 @@ int Shader::create_shader(const std::string &file_path, int type) {
 }
 
 int Shader::find_uniform_location(const std::string &name) {
+    if (!program)
+        return -1;
+
     return glGetUniformLocation(program, name.c_str());
 }
 
