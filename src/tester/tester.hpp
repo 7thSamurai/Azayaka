@@ -25,6 +25,9 @@ public:
     // Generate a markdown file of the test results at the given path
     bool gen_results(const std::string &path);
 
+    // Returns true if all executed tests passed
+    bool all_passed() const;
+
 private:
     std::vector<std::unique_ptr<TestSuite>> suites;
 };

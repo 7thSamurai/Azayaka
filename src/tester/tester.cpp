@@ -207,3 +207,14 @@ bool Tester::gen_results(const std::string &path) {
 
     return true;
 }
+
+bool Tester::all_passed() const {
+    for (const auto &suite : suites) {
+        for (const auto &result : suite->results()) {
+            if (!result.passed)
+                return false;
+        }
+    }
+
+    return true;
+}

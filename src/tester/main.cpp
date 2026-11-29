@@ -12,14 +12,14 @@
 int main(int argc, char **argv) {
     if (argc < 2) {
         std::cerr << "Usage: " << argv[0] << " <Test ROMs Directory> [Suites...]" << std::endl;
-        return -1;
+        return 1;
     }
 
     // Make sure that the given test directory is valid
     std::string test_dir = argv[1];
     if (!std::filesystem::is_directory(std::filesystem::path(test_dir))) {
         std::cerr << "Invalid directory " << test_dir << std::endl;
-        return -1;
+        return 1;
     }
 
     // Disable the logger so it isn't printing out a bunch of garbage we don't want
@@ -38,13 +38,13 @@ int main(int argc, char **argv) {
     // Run the tester
     auto csv_path = test_dir + "/test_results.csv";
     if (!tester.run(csv_path, suites)) {
-        return -1;
+        return 1;
     }
 
     if (!tester.gen_results(test_dir + "/results/TestResults.md")) {
         std::cerr << "Unable to save results!" << std::endl;
-        return -1;
+        return 1;
     }
 
-    return 0;
+    return tester.all_passed() ? 0 : 1;
 }
