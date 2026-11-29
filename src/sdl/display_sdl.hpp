@@ -7,8 +7,6 @@
 #include "core/display/display.hpp"
 #include "sdl/window_sdl.hpp"
 
-#include <cstdint>
-
 struct SDL_Window;
 struct SDL_Renderer;
 struct SDL_Texture;
