@@ -19,7 +19,8 @@ bool MooneyeSuite::done(GameBoy &gb) {
     auto pc = gb.cpu->get_pc();
     byte op = gb.mmu->read_byte(pc);
 
-    if (op == 0x18 &&                      // jr
+    if (pc > 0 &&
+        op == 0x18 &&                      // jr
         gb.mmu->read_byte(pc+1) == 0xFE && // -2
         gb.mmu->read_byte(pc-1) == 0x40)   // preceded by ld b, b
     {
