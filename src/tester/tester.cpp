@@ -5,6 +5,7 @@
 #include "tester/tester.hpp"
 #include "tester/csv_file.hpp"
 #include "tester/suite.hpp"
+#include "common/string_utils.hpp"
 
 #include <chrono>
 #include <iostream>
@@ -124,7 +125,7 @@ bool Tester::run(const std::string &results_csv, const std::vector<std::string> 
     auto end  = std::chrono::steady_clock::now();
     auto time = std::chrono::duration_cast<std::chrono::seconds>(end - start);
 
-    std::cout << "\n\033[1;92m[======]\033[0m Ran " << (passed+failed) << " tests (" << time.count() << " sec)" << std::endl;
+    std::cout << "\n\033[1;92m[======]\033[0m Ran " << (passed+failed) << " tests (" << StringUtils::format_seconds(time) << ")" << std::endl;
 
     if (failed == 0)
         std::cout << "\033[1;92m[------]\033[0m ";

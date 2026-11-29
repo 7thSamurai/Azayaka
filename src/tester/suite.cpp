@@ -9,6 +9,7 @@
 #include "core/rom/rom.hpp"
 #include "common/hash.hpp"
 #include "common/image.hpp"
+#include "common/string_utils.hpp"
 
 #include <iostream>
 #include <filesystem>
@@ -150,7 +151,7 @@ bool TestSuite::run(const CsvFile &correct_results) {
         auto end  = std::chrono::steady_clock::now();
         auto time = std::chrono::duration_cast<std::chrono::milliseconds>(end - start);
 
-        std::cout << name << " (" << time.count() << " msec)" << std::endl;
+        std::cout << name << " (" << StringUtils::format_seconds(time) << ")" << std::endl;
     }
 
     // Find the total time it took this suite to run
@@ -158,7 +159,7 @@ bool TestSuite::run(const CsvFile &correct_results) {
     auto time = std::chrono::duration_cast<std::chrono::seconds>(end - start);
 
     // Print out status information
-    std::cout << "\033[1;92m[------]\033[0m Ran " << roms.size() << " tests (" << time.count() << " sec)" << std::endl;
+    std::cout << "\033[1;92m[------]\033[0m Ran " << roms.size() << " tests (" << StringUtils::format_seconds(time) << " sec)" << std::endl;
     std::cout << "\033[1;92m[------]\033[0m " << pass_count << "/" << roms.size() << " passed (" << (roms.size()-pass_count) << " failed)" << std::endl;
 
     return true;
