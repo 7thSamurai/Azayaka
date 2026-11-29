@@ -21,8 +21,8 @@ bool TestSuite::prepare_jobs(std::vector<Job> &jobs) {
     results_.clear();
 
     // Generate the path of the test suite
-    auto suite_path = std::filesystem::path(base_path + "/" + name());
-    auto results_path = base_path + "/results/" + name();
+    auto suite_path = std::filesystem::path(base_path) / name();
+    auto results_path = std::filesystem::path(base_path) / "results" / name();
 
     // Make sure that the test suite directory exists
     if (!std::filesystem::exists(suite_path)) {
@@ -37,20 +37,20 @@ bool TestSuite::prepare_jobs(std::vector<Job> &jobs) {
     }
 
     // Create the results directory
-    if (!std::filesystem::is_directory(std::filesystem::path(results_path)) && !std::filesystem::create_directories(std::filesystem::path(results_path))) {
-        std::cerr << "Unable to create the results directory at " << results_path << std::endl;
+    if (!std::filesystem::is_directory(results_path) && !std::filesystem::create_directories(results_path)) {
+        std::cerr << "Unable to create the results directory at " << results_path.string() << std::endl;
         return false;
     }
 
     // Find the ROMs
-    std::vector<std::string> roms;
+    std::vector<std::filesystem::path> roms;
     for (const auto &entry : std::filesystem::recursive_directory_iterator(suite_path)) {
         if (!entry.is_regular_file())
             continue;
 
         // Only allow .gb or .gbc ROM files
         if (entry.path().extension() == ".gb" || entry.path().extension() == ".gbc")
-            roms.push_back(entry.path().string());
+            roms.push_back(entry.path());
     }
 
     // Make sure that some ROMs were found
@@ -68,17 +68,18 @@ bool TestSuite::prepare_jobs(std::vector<Job> &jobs) {
     // Create the jobs for the tests
     for (std::size_t i = 0; i < roms.size(); i++) {
         const auto &rom_path = roms[i];
-        auto test_name = rom_path.substr(suite_path.string().size() + 1);
-        auto bmp_path  = results_path + std::filesystem::path(rom_path.substr(suite_path.string().size())).replace_extension().string() + ".bmp";
+        auto rel_path  = rom_path.lexically_relative(suite_path);
+        auto test_name = rel_path.generic_string();
+        auto bmp_path  = (results_path / rel_path).replace_extension(".bmp");
 
         // Create output parent directories upfront to avoid filesystem races across threads
-        auto parent_path = std::filesystem::path(bmp_path).parent_path();
+        auto parent_path = bmp_path.parent_path();
         if (!std::filesystem::is_directory(parent_path) && !std::filesystem::create_directories(parent_path)) {
             std::cerr << "Failed to create directories " << parent_path.string() << std::endl;
             return false;
         }
 
-        jobs.emplace_back(this, rom_path, std::move(test_name), std::move(bmp_path), i);
+        jobs.emplace_back(this, rom_path.string(), std::move(test_name), bmp_path.string(), i);
     }
 
     return true;

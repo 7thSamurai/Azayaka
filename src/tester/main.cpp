@@ -16,9 +16,9 @@ int main(int argc, char **argv) {
     }
 
     // Make sure that the given test directory is valid
-    std::string test_dir = argv[1];
-    if (!std::filesystem::is_directory(std::filesystem::path(test_dir))) {
-        std::cerr << "Invalid directory " << test_dir << std::endl;
+    std::filesystem::path test_dir(argv[1]);
+    if (!std::filesystem::is_directory(test_dir)) {
+        std::cerr << "Invalid directory " << test_dir.string() << std::endl;
         return 1;
     }
 
@@ -27,8 +27,8 @@ int main(int argc, char **argv) {
 
     // Create the tester and add the individual test suites
     Tester tester;
-    tester.add_suite(std::make_unique<BlarggSuite> (test_dir));
-    tester.add_suite(std::make_unique<MooneyeSuite>(test_dir));
+    tester.add_suite(std::make_unique<BlarggSuite> (test_dir.string()));
+    tester.add_suite(std::make_unique<MooneyeSuite>(test_dir.string()));
 
     // If any specific suites were requested, generate a list of those
     std::vector<std::string> suites;
@@ -36,12 +36,12 @@ int main(int argc, char **argv) {
         suites.push_back(StringUtils::to_lower(argv[i]));
 
     // Run the tester
-    auto csv_path = test_dir + "/test_results.csv";
+    auto csv_path = (test_dir / "test_results.csv").string();
     if (!tester.run(csv_path, suites)) {
         return 1;
     }
 
-    if (!tester.gen_results(test_dir + "/results/TestResults.md")) {
+    if (!tester.gen_results((test_dir / "results" / "TestResults.md").string())) {
         std::cerr << "Unable to save results!" << std::endl;
         return 1;
     }
