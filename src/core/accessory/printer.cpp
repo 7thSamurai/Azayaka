@@ -9,6 +9,8 @@
 #include "common/image.hpp"
 #include "common/file_utils.hpp"
 
+#include <vector>
+
 Printer::Printer() {
     byte_to_send = 0;
     byte_being_received = 0;
@@ -126,7 +128,7 @@ void Printer::run_command(byte command) {
             status = 0x06; // Printing
 
             {
-                Color image[image_offset];
+                std::vector<Color> image(image_offset);
                 byte palette = data[2];
 
                 const Color colors[4] = {
@@ -139,7 +141,7 @@ void Printer::run_command(byte command) {
                 for (int i = 0; i < image_offset; i++)
                     image[i] = colors[(palette >> (this->image[i] << 1)) & 0b11];
 
-                Common::save_next_image(rom_path + " - printer.bmp", image, 160, image_offset/160);
+                Common::save_next_image(rom_path + " - printer.bmp", image.data(), 160, image_offset/160);
             }
             break;
 
