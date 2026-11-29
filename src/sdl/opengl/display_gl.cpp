@@ -7,7 +7,7 @@
 #include "common/opengl/texture.hpp"
 #include "common/opengl/gl.hpp"
 
-#include <SDL.h>
+#include <SDL3/SDL.h>
 #include <iostream>
 
 static const GLfloat vertices[] = {
@@ -39,12 +39,10 @@ DisplayGL::DisplayGL(SDL_Window *window) {
     texture = new GL::Texture;
     texture->create();
 
-    char *base_path = SDL_GetBasePath();
+    const char *base_path = SDL_GetBasePath();
 
     shader = new GL::Shader;
     shader->create(std::string(base_path)+"data/shaders/vertex.glsl", std::string(base_path)+"data/shaders/frag.glsl");
-
-    SDL_free(base_path);
 
     glGenBuffers(1, &vbo);
     glBindBuffer(GL_ARRAY_BUFFER, vbo);
