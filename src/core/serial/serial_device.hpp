@@ -17,5 +17,5 @@ class SerialDeviceNull : public SerialDevice
 {
 public:
     bool send() { return 1; }
-    void receive(bool bit) { }
+    void receive(bool /*bit*/) { }
 };

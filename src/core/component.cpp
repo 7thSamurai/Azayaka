@@ -19,7 +19,7 @@ byte Component::read(word address) {
     return 0;
 }
 
-void Component::write(word address, byte value) {
+void Component::write(word address, byte /*value*/) {
     LOG_WARNING("Component::write can't access address 0x" + StringUtils::hex(address));
 }
 

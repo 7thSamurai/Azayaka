@@ -16,7 +16,7 @@ std::string DebugOption::get_description() const {
     return "\tRun the emulator in debug mode";
 }
 
-void DebugOption::set(char **argv, int index) {
+void DebugOption::set(char ** /*argv*/, int /*index*/) {
     debug = true;
 }
 
@@ -33,7 +33,7 @@ std::string DumpUsageOption::get_description() const {
     return "Saves the ROM usage(CDL) to a file";
 }
 
-void DumpUsageOption::set(char **argv, int index) {
+void DumpUsageOption::set(char ** /*argv*/, int /*index*/) {
     dump_usage = true;
 }
 
@@ -84,7 +84,7 @@ std::string ForceGbOption::get_description() const {
     return "\tForce the emulator into GameBoy mode";
 }
 
-void ForceGbOption::set(char **argv, int index) {
+void ForceGbOption::set(char ** /*argv*/, int /*index*/) {
     force_gb = true;
 }
 
@@ -101,7 +101,7 @@ std::string ForceGbcOption::get_description() const {
     return "\tForce the emulator into GameBoy-Color mode";
 }
 
-void ForceGbcOption::set(char **argv, int index) {
+void ForceGbcOption::set(char ** /*argv*/, int /*index*/) {
     force_gbc = true;
 }
 
@@ -118,7 +118,7 @@ std::string ForceSDLOption::get_description() const {
     return "\tForce the emulator to use SDL as the Video-Driver";
 }
 
-void ForceSDLOption::set(char **argv, int index) {
+void ForceSDLOption::set(char ** /*argv*/, int /*index*/) {
     force_sdl = true;
 }
 
@@ -135,7 +135,7 @@ std::string VerboseOption::get_description() const {
     return "\tEnable verbose debugging information";
 }
 
-void VerboseOption::set(char **argv, int index) {
+void VerboseOption::set(char ** /*argv*/, int /*index*/) {
     verbose = true;
 }
 
@@ -152,7 +152,7 @@ std::string PrinterOption::get_description() const {
     return "\tEnable GameBoy Printer";
 }
 
-void PrinterOption::set(char **argv, int index) {
+void PrinterOption::set(char ** /*argv*/, int /*index*/) {
     printer = true;
 }
 
@@ -169,6 +169,6 @@ std::string LinkOption::get_description() const {
     return "\tEnable GameBoy Link-Cable";
 }
 
-void LinkOption::set(char **argv, int index) {
+void LinkOption::set(char ** /*argv*/, int /*index*/) {
     link = true;
 }
