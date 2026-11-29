@@ -38,6 +38,10 @@ public:
 
     void tick();
 
+    void corrupt_oam_read();
+    void corrupt_oam_write();
+    void corrupt_oam_read_inc_dec();
+
     void save_state(State &state);
     void load_state(State &state);
 
@@ -64,9 +68,15 @@ private:
     bool can_get_oam () const;
     bool can_get_color_palettes() const;
 
+    bool can_corrupt_oam(int &row) const;
+    word read_oam_word(int row, int word_idx) const;
+    void write_oam_word(int row, int word_idx, word value);
+    void corrupt_oam_row(bool is_write);
+
     Color *screen_buffer;
     bool refresh_screen;
     bool render_enabled;
+    bool lcd_first_line;
 
     byte scan_line_row[160];
     bool scan_line_row_priority[160];

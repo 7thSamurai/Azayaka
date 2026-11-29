@@ -12,6 +12,7 @@
 #include "core/audio/apu.hpp"
 #include "core/serial/serial.hpp"
 #include "core/state.hpp"
+#include "core/defs.hpp"
 #include "common/logger.hpp"
 #include "common/string_utils.hpp"
 
@@ -318,23 +319,48 @@ inline void Cpu::write_hl(word hl) {
     l = hl & 0xFF;
 }
 
+inline bool Cpu::is_oam_addr(word address) {
+    return (address & 0xFF00) == 0xFE00;
+}
+
+inline void Cpu::tick_idu(word old_addr) {
+    tick4();
+    if (is_oam_addr(old_addr))
+        gb->gpu->corrupt_oam_write();
+}
+
 inline void Cpu::write_byte(word address, byte value) {
     tick4();
+    if (is_oam_addr(address))
+        gb->gpu->corrupt_oam_write();
     gb->mmu->write_byte(address, value);
 }
 
 inline byte Cpu::read_byte(word address) {
     tick4();
+    if (is_oam_addr(address))
+        gb->gpu->corrupt_oam_read();
+    return gb->mmu->read_byte(address);
+}
+
+inline byte Cpu::read_byte_inc_dec(word address) {
+    tick4();
+    if (is_oam_addr(address))
+        gb->gpu->corrupt_oam_read_inc_dec();
     return gb->mmu->read_byte(address);
 }
 
 inline byte Cpu::read_operand() {
     tick4();
+    if (is_oam_addr(pc))
+        gb->gpu->corrupt_oam_read_inc_dec();
     return gb->mmu->read_oper(pc++);
 }
 
 inline byte Cpu::read_instr() {
     tick4();
+    if (is_oam_addr(pc))
+        gb->gpu->corrupt_oam_read_inc_dec();
     byte instr = gb->mmu->read_instr(pc++);
 
     return instr;
@@ -342,6 +368,8 @@ inline byte Cpu::read_instr() {
 
 void Cpu::skip_operand() {
     tick4();
+    if (is_oam_addr(pc))
+        gb->gpu->corrupt_oam_read_inc_dec();
     gb->mmu->read_oper(pc++);
 }
 
@@ -655,6 +683,8 @@ inline void Cpu::call_nn() {
     word PC = pc + 2;
 
     jp_nn();
+    if (is_oam_addr(sp))
+        gb->gpu->corrupt_oam_write();
     push(PC >> 8, PC & 0xFF);
 }
 
@@ -668,14 +698,14 @@ inline void Cpu::ret() {
 }
 
 inline void Cpu::push_rr(byte high, byte low) {
-    tick4();
+    tick_idu(sp);
 
     push(high, low);
 }
 
 inline void Cpu::pop_rr(byte &high, byte &low) {
-    low  = read_byte(sp++);
-    high = read_byte(sp++);
+    low  = read_byte_inc_dec(sp++);
+    high = read_byte_inc_dec(sp++);
 }
 
 inline void Cpu::ld_rr_nn(byte &high, byte &low) {
@@ -684,23 +714,23 @@ inline void Cpu::ld_rr_nn(byte &high, byte &low) {
 }
 
 inline void Cpu::inc_rr(byte &high, byte &low) {
-    word value = high << 8 | low;
-    value++;
+    word old_value = high << 8 | low;
+    word value = old_value + 1;
 
     high = value >> 8;
     low  = value & 0xFF;
 
-    tick4();
+    tick_idu(old_value);
 }
 
 inline void Cpu::dec_rr(byte &high, byte &low) {
-    word value = high << 8 | low;
-    value--;
+    word old_value = high << 8 | low;
+    word value = old_value - 1;
 
     high = value >> 8;
     low  = value & 0xFF;
 
-    tick4();
+    tick_idu(old_value);
 }
 
 inline void Cpu::add_hl_rr(byte high, byte low) {
@@ -923,7 +953,7 @@ void Cpu::run_instr(byte instr) {
         case 0x2a:
             {
                 word addr = hl();
-                a = read_byte(addr);
+                a = read_byte_inc_dec(addr);
 
                 write_hl(addr+1);
             }
@@ -967,8 +997,11 @@ void Cpu::run_instr(byte instr) {
             }
             break;
         case 0x33:
-            sp++;
-            tick4();
+            {
+                word old_sp = sp;
+                sp++;
+                tick_idu(old_sp);
+            }
             break;
         case 0x34:
             {
@@ -1007,14 +1040,17 @@ void Cpu::run_instr(byte instr) {
         case 0x3a:
             {
                 word addr = hl();
-                a = read_byte(addr);
+                a = read_byte_inc_dec(addr);
 
                 write_hl(addr-1);
             }
             break;
         case 0x3b:
-            sp--;
-            tick4();
+            {
+                word old_sp = sp;
+                sp--;
+                tick_idu(old_sp);
+            }
             break;
         case 0x3c:
             inc_r(a);

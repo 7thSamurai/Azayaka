@@ -2,7 +2,7 @@
 
 ## Blargg's Tests
 
-**7/8 passed**
+**8/8 passed**
 
 | Test | Result |
 | --- | --- |
@@ -13,11 +13,11 @@
 | instr_timing.gb | :+1: |
 | interrupt_time.gb | :+1: |
 | mem_timing.gb | :+1: |
-| oam_bug.gb | :x: |
+| oam_bug.gb | :+1: |
 
-## Mooneye GB Tests
+## Mooneye Test Suite
 
-**87/112 passed**
+**85/112 passed**
 
 | Test | Result |
 | --- | --- |
@@ -25,18 +25,18 @@
 | acceptance/bits/mem_oam.gb | :+1: |
 | acceptance/bits/reg_f.gb | :+1: |
 | acceptance/bits/unused_hwio-GS.gb | :x: |
-| acceptance/boot_div-S.gb | :x: |
+| acceptance/boot_div-S.gb | :fast_forward: (skipped) |
 | acceptance/boot_div-dmg0.gb | :x: |
 | acceptance/boot_div-dmgABCmgb.gb | :x: |
-| acceptance/boot_div2-S.gb | :x: |
-| acceptance/boot_hwio-S.gb | :x: |
+| acceptance/boot_div2-S.gb | :fast_forward: (skipped) |
+| acceptance/boot_hwio-S.gb | :fast_forward: (skipped) |
 | acceptance/boot_hwio-dmg0.gb | :x: |
 | acceptance/boot_hwio-dmgABCmgb.gb | :x: |
 | acceptance/boot_regs-dmg0.gb | :x: |
 | acceptance/boot_regs-dmgABC.gb | :+1: |
 | acceptance/boot_regs-mgb.gb | :x: |
-| acceptance/boot_regs-sgb.gb | :x: |
-| acceptance/boot_regs-sgb2.gb | :x: |
+| acceptance/boot_regs-sgb.gb | :fast_forward: (skipped) |
+| acceptance/boot_regs-sgb2.gb | :fast_forward: (skipped) |
 | acceptance/call_cc_timing.gb | :+1: |
 | acceptance/call_cc_timing2.gb | :+1: |
 | acceptance/call_timing.gb | :+1: |
@@ -70,7 +70,7 @@
 | acceptance/ppu/intr_2_mode0_timing_sprites.gb | :x: |
 | acceptance/ppu/intr_2_mode3_timing.gb | :x: |
 | acceptance/ppu/intr_2_oam_ok_timing.gb | :x: |
-| acceptance/ppu/lcdon_timing-GS.gb | :+1: |
+| acceptance/ppu/lcdon_timing-GS.gb | :x: |
 | acceptance/ppu/lcdon_write_timing-GS.gb | :x: |
 | acceptance/ppu/stat_irq_blocking.gb | :+1: |
 | acceptance/ppu/stat_lyc_onoff.gb | :+1: |
@@ -125,7 +125,7 @@
 | emulator-only/mbc5/rom_64Mb.gb | :+1: |
 | emulator-only/mbc5/rom_8Mb.gb | :+1: |
 | manual-only/sprite_priority.gb | :+1: |
-| misc/bits/unused_hwio-C.gb | :+1: |
+| misc/bits/unused_hwio-C.gb | :x: |
 | misc/boot_div-A.gb | :x: |
 | misc/boot_div-cgb0.gb | :x: |
 | misc/boot_div-cgbABCDE.gb | :x: |
@@ -133,3 +133,5 @@
 | misc/boot_regs-A.gb | :x: |
 | misc/boot_regs-cgb.gb | :x: |
 | misc/ppu/vblank_stat_intr-C.gb | :x: |
+
+Automatically generated at **2026-11-29 01:40:29**

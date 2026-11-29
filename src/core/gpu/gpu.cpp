@@ -15,6 +15,7 @@ Gpu::Gpu(GameBoy *gb) : Component(gb) {
     screen_buffer = new Color[160*144];
     refresh_screen = 0;
     render_enabled = true;
+    lcd_first_line = false;
 
     tile_set[0] = new byte[0x1800];
     tile_set[1] = new byte[0x1800];
@@ -261,13 +262,15 @@ void Gpu::write_lcdc(byte value) {
 
         scan_line = 0;
         off_clock = 0;
+        lcd_first_line = false;
     }
 
     else if (!lcd_was_on && lcdc.lcd_on()) {
         check_lyc();
         check_stat_intr();
 
-        timer = 0;
+        timer = 4;
+        lcd_first_line = true;
     }
 }
 
@@ -290,6 +293,16 @@ void Gpu::tick() {
 
     switch (gpu_mode) {
         case Mode_HBlank:
+            if (lcd_first_line) {
+                if (timer == 80) {
+                    timer = 0;
+                    lcd_first_line = false;
+                    set_mode(Mode_Vram);
+                }
+
+                break;
+            }
+
             if (gb->gbc_mode)
                 gb->hdma->set_hblank();
 
@@ -676,6 +689,76 @@ bool Gpu::can_get_color_palettes() const {
     return gpu_mode != Mode_Vram;
 }
 
+bool Gpu::can_corrupt_oam(int &row) const {
+    if (gb->gbc_mode || !lcdc.lcd_on() || gpu_mode != Mode_Oam || gb->dma->is_transfering())
+        return false;
+
+    row = timer / 4;
+    return row >= 1 && row < 20;
+}
+
+word Gpu::read_oam_word(int row, int word_idx) const {
+    const Sprite &sprite = sprites[row * 2 + (word_idx >> 1)];
+    word base = (word_idx & 1) << 1;
+
+    return sprite.read_byte(base) | (sprite.read_byte(base + 1) << 8);
+}
+
+void Gpu::write_oam_word(int row, int word_idx, word value) {
+    Sprite &sprite = sprites[row * 2 + (word_idx >> 1)];
+    word base = (word_idx & 1) << 1;
+
+    sprite.write_byte(base, value & 0xFF);
+    sprite.write_byte(base + 1, value >> 8);
+}
+
+void Gpu::corrupt_oam_row(bool is_write) {
+    int row = 0;
+    if (!can_corrupt_oam(row))
+        return;
+
+    word a = read_oam_word(row, 0);
+    word b = read_oam_word(row - 1, 0);
+    word c = read_oam_word(row - 1, 2);
+
+    word new_word = is_write ? (((a ^ c) & (b ^ c)) ^ c) : (b | (a & c));
+    write_oam_word(row, 0, new_word);
+
+    for (int i = 1; i < 4; i++)
+        write_oam_word(row, i, read_oam_word(row - 1, i));
+}
+
+void Gpu::corrupt_oam_read() {
+    corrupt_oam_row(false);
+}
+
+void Gpu::corrupt_oam_write() {
+    corrupt_oam_row(true);
+}
+
+void Gpu::corrupt_oam_read_inc_dec() {
+    int row = 0;
+    if (!can_corrupt_oam(row))
+        return;
+
+    if (row >= 4 && row < 19) {
+        word a = read_oam_word(row - 2, 0);
+        word b = read_oam_word(row - 1, 0);
+        word c = read_oam_word(row, 0);
+        word d = read_oam_word(row - 1, 2);
+
+        write_oam_word(row - 1, 0, (b & (a | c | d)) | (a & c & d));
+
+        for (int i = 0; i < 4; i++) {
+            word w = read_oam_word(row - 1, i);
+            write_oam_word(row, i, w);
+            write_oam_word(row - 2, i, w);
+        }
+    }
+
+    corrupt_oam_read();
+}
+
 void Gpu::save_state(State &state) {
     lcdc.save_state(state);
 
@@ -704,6 +787,7 @@ void Gpu::save_state(State &state) {
     state.write8(ly_compare);
     state.write8(lcdc_stat);
     state.write8(stat_intr);
+    state.write8(lcd_first_line);
 
     if (gb->gbc_mode) {
         for (int i = 0; i < 0x800; i++)
@@ -744,8 +828,9 @@ void Gpu::load_state(State &state) {
     scroll_y   = state.read8();
     scan_line  = state.read8();
     ly_compare = state.read8();
-    lcdc_stat  = state.read8();
-    stat_intr  = state.read8();
+    lcdc_stat      = state.read8();
+    stat_intr      = state.read8();
+    lcd_first_line = state.read8();
 
     if (gb->gbc_mode) {
         for (int i = 0; i < 0x800; i++)

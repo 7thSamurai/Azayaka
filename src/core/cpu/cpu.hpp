@@ -5,10 +5,7 @@
 #pragma once
 
 #include "core/component.hpp"
-#include "core/defs.hpp"
 #include "core/types.hpp"
-
-#include <string>
 
 // Flags
 #define ZF 0x80
@@ -63,8 +60,12 @@ private:
 
     inline void write_byte(word address, byte value);
     inline byte read_byte(word address);
+    inline byte read_byte_inc_dec(word address);
     inline byte read_operand();
     inline byte read_instr();
+
+    static inline bool is_oam_addr(word address);
+    inline void tick_idu(word old_addr);
 
     void skip_operand();
 
