@@ -39,7 +39,7 @@ Azayaka is a free and open-source *Game Boy* and *Game Boy Color* emulator writt
 - Link Cable(Experimental)
 
 ## Accuracy
-- Passes all of blargg's tests except oam_bug.
+- Passes all of blargg's tests.
 - Passes most of gekkio's Mooneye GB tests.
 
 [See test results](doc/TestResults.md)
