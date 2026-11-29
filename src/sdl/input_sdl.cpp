@@ -6,9 +6,10 @@
 #include "core/input/joypad.hpp"
 
 #include <map>
-#include <SDL_keyboard.h>
+#include <SDL3/SDL_keyboard.h>
+#include <SDL3/SDL_scancode.h>
 
-static const std::map <SDL_Keycode, std::string> keycodes = {
+static const std::map <SDL_Scancode, std::string> keycodes = {
     {SDL_SCANCODE_RETURN, "Return"},
     {SDL_SCANCODE_ESCAPE, "Escape"},
     {SDL_SCANCODE_BACKSPACE, "Backspace"},
@@ -86,9 +87,13 @@ void InputSDL::map_key(ButtonType button, const std::string &name) {
 }
 
 void InputSDL::update() {
-    const Uint8 *states = SDL_GetKeyboardState(NULL);
+    int numkeys;
+    const bool *states = SDL_GetKeyboardState(&numkeys);
 
     for (int i = 0; i < num_of_buttons; i++) {
+        if (buttons[i].scancode < 0 || buttons[i].scancode >= numkeys)
+            continue;
+
         bool state = states[buttons[i].scancode];
 
         if (state != buttons[i].state)
@@ -106,7 +111,7 @@ void InputSDL::reset() {
 }
 
 std::string InputSDL::get_name_from_scancode(int scancode) const {
-    auto it = keycodes.find(scancode);
+    auto it = keycodes.find(static_cast<SDL_Scancode>(scancode));
 
     return it != keycodes.end() ? it->second : "";
 }
