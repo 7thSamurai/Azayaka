@@ -25,8 +25,18 @@ if (SDL2_FOUND)
 	add_subdirectory(src/sdl)
 endif()
 
+enable_testing()
+
 add_subdirectory(src/common)
 add_subdirectory(src/core)
 add_subdirectory(src/tester)
+
+if (EXISTS "${PROJECT_SOURCE_DIR}/tests")
+	add_test(
+		NAME Azayaka-tester
+		COMMAND Azayaka-tester "${PROJECT_SOURCE_DIR}/tests"
+	)
+	set_tests_properties(Azayaka-tester PROPERTIES TIMEOUT 60)
+endif()
 
 file(COPY data DESTINATION bin)
