@@ -119,20 +119,21 @@ void Apu::tick() {
     if (--frequency_counter <= 0) {
         frequency_counter = 95;
 
-        int left = 0, right = 0;
-        byte output;
+        if (audio_driver != nullptr) {
+            int left = 0, right = 0;
+            byte output;
 
-        for (int i = 0; i < 4; i++) {
-            output = channels[i]->get_output() * volume[i];
+            for (int i = 0; i < 4; i++) {
+                output = channels[i]->get_output() * volume[i];
 
-            if (left_enables[i])
-                left += output;
-            if (right_enables[i])
-                right += output;
-        }
+                if (left_enables[i])
+                    left += output;
+                if (right_enables[i])
+                    right += output;
+            }
 
-        if (audio_driver != nullptr)
             audio_driver->add_sample(convert_sample(left), convert_sample(right));
+        }
     }
 }
 
