@@ -7,6 +7,7 @@
 #include <string>
 #include <map>
 #include <list>
+#include <unordered_map>
 
 class IniFile
 {
@@ -16,9 +17,12 @@ public:
     public:
         Section(const std::string &name);
 
-        std::string get_str(const std::string &key) const;
+        bool has_key(const std::string &key) const;
+
+        std::string get_str(const std::string &key, const std::string &default_val = "") const;
         int get_int(const std::string &key) const;
-        bool get_bool(const std::string &key) const;
+        int get_int(const std::string &key, int default_val) const;
+        bool get_bool(const std::string &key, bool default_val = false) const;
 
         void set_str(const std::string &key, const std::string &value);
         void set_int(const std::string &key, int value);
@@ -33,10 +37,12 @@ public:
     int save(const std::string &file_path);
 
     Section *get_section(const std::string &name);
+    const Section *get_section(const std::string &name) const;
     Section *get_or_create_section(const std::string &name);
 
 private:
     void parse_line(const std::string &line);
 
     std::list <Section> sections;
+    std::unordered_map<std::string, std::list<Section>::iterator> section_index;
 };
