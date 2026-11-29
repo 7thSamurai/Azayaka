@@ -44,17 +44,11 @@ bool Tester::run(const std::string &results_csv, const std::vector<std::string> 
     }
 
     // Make sure that all the needed columns are present in the CSV
-    if (!correct_results.col_exists("type")) {
-        std::cerr << "Missing column 'name' in CSV" << std::endl;
-        return false;
-    }
-    if (!correct_results.col_exists("name")) {
-        std::cerr << "Missing column 'name' in CSV" << std::endl;
-        return false;
-    }
-    if (!correct_results.col_exists("crc32")) {
-        std::cerr << "Missing column 'name' in CSV" << std::endl;
-        return false;
+    for (const char *col : {"type", "name", "crc32"}) {
+        if (!correct_results.col_exists(col)) {
+            std::cerr << "Missing column '" << col << "' in CSV" << std::endl;
+            return false;
+        }
     }
 
     auto start = std::chrono::steady_clock::now();
