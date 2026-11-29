@@ -98,7 +98,7 @@ TEST(EndianTest, LittleEndianHelpers) {
 }
 
 TEST(HashTest, Crc32BufferAndFile) {
-    const u8 empty[] = {};
+    const u8 empty[1] = {};
     EXPECT_EQ(Common::crc32(empty, 0), 0x00000000u);
 
     const char *msg = "123456789";
