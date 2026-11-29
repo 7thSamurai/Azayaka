@@ -16,6 +16,7 @@
 #include <algorithm>
 #include <atomic>
 #include <chrono>
+#include <exception>
 #include <filesystem>
 #include <iostream>
 #include <mutex>
@@ -32,13 +33,47 @@ Job::Job(TestSuite *suite, std::string rom_path, std::string name, std::string b
 }
 
 bool Job::run(const CsvFile &correct_results, std::string &error_msg) const {
+    auto record_error = [&](const std::string &msg) {
+        TestSuite::Result result;
+        result.name      = name;
+        result.type      = suite->name();
+        result.error_msg = msg;
+        result.errored   = true;
+
+        suite->results_[result_index] = std::move(result);
+        error_msg = msg;
+        return false;
+    };
+
+    // Find the correct checksum before running the ROM
+    auto it = correct_results.find_row("name", name);
+    if (it == correct_results.end()) {
+        return record_error("Missing entry in CSV for " + name);
+    }
+
+    auto crc_it = it->find("crc32");
+    if (crc_it == it->end() || crc_it->second.empty()) {
+        return record_error("Missing crc32 value in CSV for " + name);
+    }
+
+    unsigned long correct_checksum = 0;
+    try {
+        std::size_t pos = 0;
+        correct_checksum = std::stoul(crc_it->second, &pos, 16);
+        if (pos != crc_it->second.size()) {
+            return record_error("Invalid crc32 '" + crc_it->second + "' in CSV for " + name);
+        }
+    }
+    catch (const std::exception &) {
+        return record_error("Invalid crc32 '" + crc_it->second + "' in CSV for " + name);
+    }
+
     std::string error;
     GameBoy gb;
 
     // Attempt to load the ROM
     if (gb.load_rom(rom_path, error) < 0) {
-        error_msg = "Error: Unable to load ROM " + rom_path;
-        return false;
+        return record_error("Unable to load ROM " + rom_path + (error.empty() ? "" : " (" + error + ")"));
     }
 
     // Setup the Game Boy
@@ -62,17 +97,9 @@ bool Job::run(const CsvFile &correct_results, std::string &error_msg) const {
             gb.cpu->step();
     }
 
-    // Find the correct checksum
-    auto it = correct_results.find_row("name", name);
-    if (it == correct_results.end()) {
-        error_msg = "Missing entry in CSV for " + name;
-        return false;
-    }
-
     // Get the checksum of the old screenshot
     bool old_exists = std::filesystem::is_regular_file(std::filesystem::path(bmp_path));
     auto old_checksum = Common::crc32(bmp_path);
-    auto correct_checksum = std::stoul(it->find("crc32")->second, 0, 16);
     bool old_passed = old_exists && old_checksum == correct_checksum;
 
     // If the test timeouted, fill in the results ourselves
@@ -99,8 +126,7 @@ bool Job::run(const CsvFile &correct_results, std::string &error_msg) const {
 
     // Save a screenshot of the test results
     if (Common::save_bmp(bmp_path, gb.get_screen_buffer(), 160, 144) < 0) {
-        error_msg = "Failed to save BMP " + bmp_path;
-        return false;
+        return record_error("Failed to save BMP " + bmp_path);
     }
 
     // Check if the test passed
@@ -134,12 +160,11 @@ bool Job::run_all(const std::vector<Job> &jobs, const CsvFile &correct_results) 
     num_threads = std::min<unsigned int>(num_threads, jobs.size());
 
     std::atomic<std::size_t> next_index{0};
-    std::atomic<bool> failed{false};
     std::mutex io_mutex;
 
     // Worker lambda function
     auto worker = [&]() {
-        while (!failed.load(std::memory_order_relaxed)) {
+        while (true) {
             // Fetch the next job index
             std::size_t idx = next_index.fetch_add(1, std::memory_order_relaxed);
             if (idx >= jobs.size())
@@ -150,12 +175,7 @@ bool Job::run_all(const std::vector<Job> &jobs, const CsvFile &correct_results) 
             std::string error_msg;
 
             // Run the test
-            if (!job.run(correct_results, error_msg)) {
-                failed.store(true, std::memory_order_relaxed);
-                std::lock_guard<std::mutex> lock(io_mutex);
-                std::cerr << error_msg << std::endl;
-                break;
-            }
+            bool ok = job.run(correct_results, error_msg);
 
             // Calculate duration of the test
             auto test_end = std::chrono::steady_clock::now();
@@ -164,6 +184,12 @@ bool Job::run_all(const std::vector<Job> &jobs, const CsvFile &correct_results) 
 
             // Print results
             std::lock_guard<std::mutex> lock(io_mutex);
+            if (!ok || result.errored) {
+                std::cout << "\033[1;91m[ERROR]\033[0m " << result.type << "/" << result.name
+                          << " (" << StringUtils::format_seconds(time) << ") - " << error_msg << std::endl;
+                continue;
+            }
+
             if (result.timed_out) {
                 std::cout << "\033[1;93m[TIMEOUT]\033[0m ";
             }
@@ -194,5 +220,5 @@ bool Job::run_all(const std::vector<Job> &jobs, const CsvFile &correct_results) 
             thread.join();
     }
 
-    return !failed.load();
+    return true;
 }

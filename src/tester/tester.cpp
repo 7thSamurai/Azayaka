@@ -193,6 +193,8 @@ bool Tester::gen_results(const std::string &path) {
         for (const auto &result : results) {
             if (result.passed)
                 file << "| " + result.name + " | :+1: |" << std::endl;
+            else if (result.errored)
+                file << "| " + result.name + " | :x: (error) |" << std::endl;
             else if (result.timed_out)
                 file << "| " + result.name + " | :x: (timeout) |" << std::endl;
             else
