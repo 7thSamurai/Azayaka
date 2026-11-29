@@ -22,6 +22,5 @@ endif()
 
 target_link_libraries(Azayaka-sdl PRIVATE
 	core
-	SDL2::SDL2
-	SDL2::SDL2main
+	SDL3::SDL3
 )
