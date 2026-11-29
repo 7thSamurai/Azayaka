@@ -376,13 +376,12 @@ void Gpu::tick() {
 }
 
 unsigned int Gpu::hblank_ticks() const {
-    switch (scroll_x & 7) {
-        case 0:       return 204;
-        case 1 ... 4: return 200;
-        case 5 ... 7: return 196;
-    }
-
-    return 0;
+    const unsigned int offset = scroll_x & 7;
+    if (offset == 0)
+        return 204;
+    if (offset <= 4)
+        return 200;
+    return 196;
 }
 
 void Gpu::check_lyc() {

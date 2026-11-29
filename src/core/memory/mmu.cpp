@@ -135,6 +135,17 @@ void Mmu::load_state(State &state) {
     }
 }
 
+static bool is_unmapped_io(word address) {
+    if (address == 0xFF03 || address == 0xFF4C || address == 0xFF4E ||
+        address == 0xFF56 || address == 0xFF71) // 0xFF56: TODO RP
+        return true;
+
+    return (address >= 0xFF08 && address <= 0xFF0E) ||
+           (address >= 0xFF57 && address <= 0xFF67) ||
+           (address >= 0xFF6D && address <= 0xFF6F) ||
+           (address >= 0xFF78 && address <= 0xFF7F);
+}
+
 byte Mmu::read(word address) {
     if (address >= 0xC000 && address <= 0xCFFF)
         return wram[0][address - 0xC000];
@@ -174,18 +185,8 @@ byte Mmu::read(word address) {
         return interrupt_enable;
 
     // Unmapped IO registers
-    switch (address) {
-        case 0xFF03:
-        case 0xFF08 ... 0xFF0E:
-        case 0xFF4C:
-        case 0xFF4E:
-        case 0xFF56: // TODO: RP
-        case 0xFF57 ... 0xFF67:
-        case 0xFF6D ... 0xFF6F:
-        case 0xFF71:
-        case 0xFF78 ... 0xFF7F:
-            return 0xFF;
-    }
+    if (is_unmapped_io(address))
+        return 0xFF;
 
     LOG_WARNING("Mmu::read can't access address 0x" + StringUtils::hex(address));
 
@@ -233,18 +234,8 @@ void Mmu::write(word address, byte value) {
 
     else {
         // Unmapped IO registers
-        switch (address) {
-            case 0xFF03:
-            case 0xFF08 ... 0xFF0E:
-            case 0xFF4C:
-            case 0xFF4E:
-            case 0xFF56: // TODO: RP
-            case 0xFF57 ... 0xFF67:
-            case 0xFF6D ... 0xFF6F:
-            case 0xFF71:
-            case 0xFF78 ... 0xFF7F:
-                return;
-        }
+        if (is_unmapped_io(address))
+            return;
 
         LOG_WARNING("Mmu::write can't access address 0x" + StringUtils::hex(address));
     }
