@@ -6,6 +6,7 @@
 #include "tester/csv_file.hpp"
 #include "core/gameboy.hpp"
 #include "core/cpu/cpu.hpp"
+#include "core/gpu/gpu.hpp"
 #include "core/rom/rom.hpp"
 #include "common/hash.hpp"
 #include "common/image.hpp"
@@ -88,6 +89,7 @@ bool TestSuite::run(const CsvFile &correct_results) {
         // Setup the Game Boy
         gb.init();
         gb.rom->set_save_enabled(false);
+        gb.gpu->set_render_enabled(false);
 
         // Run until the test is complete, checking periodically to avoid overhead
         while (!done(gb)) {
@@ -95,7 +97,9 @@ bool TestSuite::run(const CsvFile &correct_results) {
                 gb.cpu->step();
         }
 
-        // Make sure that the screen is fully rendered
+        // Reenable rendering, finish the partial frame, and then render a complete frame
+        gb.gpu->set_render_enabled(true);
+        gb.run_frame();
         gb.run_frame();
 
         // Get the checksum of the old screenshot

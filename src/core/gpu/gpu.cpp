@@ -14,6 +14,7 @@
 Gpu::Gpu(GameBoy *gb) : Component(gb) {
     screen_buffer = new Color[160*144];
     refresh_screen = 0;
+    render_enabled = true;
 
     tile_set[0] = new byte[0x1800];
     tile_set[1] = new byte[0x1800];
@@ -62,6 +63,10 @@ bool Gpu::needs_refresh() const {
 
 void Gpu::clear_refresh() {
     refresh_screen = 0;
+}
+
+void Gpu::set_render_enabled(bool render_enabled) {
+    this->render_enabled = render_enabled;
 }
 
 const Color *Gpu::get_screen_buffer() const {
@@ -345,9 +350,12 @@ void Gpu::tick() {
 
                 check_stat_intr();
 
-                render_background_scanline();
-                render_window_scanline();
-                render_sprite_scanline();
+                // Optimize when running headless for the Tester
+                if (render_enabled) {
+                    render_background_scanline();
+                    render_window_scanline();
+                    render_sprite_scanline();
+                }
             }
 
             break;
