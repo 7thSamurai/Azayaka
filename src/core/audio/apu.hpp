@@ -29,6 +29,7 @@ public:
     void load_state(State &state);
 
     void load_settings(Settings &settings);
+    void set_volumes(const float volumes[4]);
 
 private:
     void clear_regs();

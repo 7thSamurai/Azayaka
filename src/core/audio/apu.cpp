@@ -330,6 +330,11 @@ void Apu::load_settings(Settings &settings) {
     volume[3] = settings.audio_channel4_volume / 100.0f;
 }
 
+void Apu::set_volumes(const float volumes[4]) {
+    for (int i = 0; i < 4; i++)
+        volume[i] = volumes[i];
+}
+
 void Apu::clear_regs() {
     vin_left_enable = vin_right_enable = 0;
     left_volume = right_volume = 0;

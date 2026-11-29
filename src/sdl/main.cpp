@@ -227,14 +227,28 @@ int main(int argc, char **argv) {
                         break;
 
                     case SDLK_R: // Reset
-                        if (event.key.mod) {
+                        if (event.key.mod & MODIFIER) {
                             gb.reset();
                             gb.bind_input(input);
                             gb.bind_audio_driver(&audio_driver);
+                            input.reset();
 
+                            if (link) {
+                                gb2.reset();
+                                gb2.bind_input(input2);
+                                input2.reset();
+                                gb.connect_gameboy_link(gb2);
+                            }
+                            else if (printer_option.get_printer()) {
+                                printer.reset();
+                                gb.bind_serial_device(&printer);
+                            }
+
+                            rewinder.clear();
+                            rewinding = false;
                             audio_driver.reset();
 
-                            window.set_status_text("Reseting", 2);
+                            window.set_status_text("Resetting", 2);
                             LOG_DEBUG("Reset emulation");
                         }
                         break;

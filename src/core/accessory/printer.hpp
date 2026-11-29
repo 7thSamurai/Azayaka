@@ -14,6 +14,8 @@ class Printer : public SerialDevice
 public:
     Printer();
 
+    void reset();
+
     bool send();
     void receive(bool bit);
 

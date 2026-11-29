@@ -12,10 +12,27 @@
 #include <vector>
 
 Printer::Printer() {
+    reset();
+}
+
+void Printer::reset() {
+    command_pos = CommandPos_Magic1;
+    command_id  = CommandId_Init;
+
     byte_to_send = 0;
     byte_being_received = 0;
 
     bits_received = 0;
+    command_length = 0;
+
+    image_offset = 0;
+    std::fill(image, image + 160 * 200, 0x00);
+
+    compression = false;
+    length_left = 0;
+    std::fill(data, data + 0x280, 0x00);
+    checksum = 0;
+    status = 0;
 }
 
 bool Printer::send() {
