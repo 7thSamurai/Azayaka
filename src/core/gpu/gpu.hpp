@@ -53,10 +53,10 @@ private:
         Mode_Vram   = 3
     };
 
-    unsigned int hblank_ticks() const;
+    unsigned int compute_mode3_duration() const;
 
     void check_lyc();
-    void check_stat_intr(bool vblank_trigger=0);
+    void check_stat_intr(bool vblank_trigger=0, bool oam_trigger=0, bool hblank_trigger=0);
 
     void render_background_scanline();
     void render_window_scanline();
@@ -65,7 +65,9 @@ private:
     inline void set_mode(Mode mode);
 
     bool can_get_vram() const;
+    bool can_write_vram() const;
     bool can_get_oam () const;
+    bool can_write_oam() const;
     bool can_get_color_palettes() const;
 
     bool can_corrupt_oam(int &row) const;
@@ -86,6 +88,7 @@ private:
     Mode gpu_mode;
 
     unsigned int timer, off_clock;
+    unsigned int mode3_irq_tick, mode3_end;
 
     byte window_y, window_x;
     byte window_counter;

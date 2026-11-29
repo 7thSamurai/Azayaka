@@ -11,6 +11,7 @@
 #include "core/audio/volume_envelope.hpp"
 #include "core/defs.hpp"
 #include "core/gameboy.hpp"
+#include "core/settings.hpp"
 #include "core/state.hpp"
 
 #include <utility>
@@ -186,4 +187,39 @@ TEST(ApuTest, PowerControlRegistersWaveRamAndAudioDriverSampling) {
     EXPECT_EQ(gb.apu->read(0xFF26), 0x70);
     EXPECT_EQ(gb.apu->read(0xFF24), 0x00);
     EXPECT_EQ(gb.apu->read(0xFF25), 0x00);
+}
+
+TEST(ApuTest, FractionalChannelVolumeDoesNotTruncateBeforeMixing) {
+    GameBoy gb;
+    gb.gbc_mode = false;
+
+    MockAudioDriver driver;
+    gb.bind_audio_driver(&driver);
+
+    Settings settings;
+    settings.audio_channel1_volume = 5; // 0.05f: max channel output 15 * 0.05 = 0.75 (< 1.0)
+    gb.load_settings(settings);
+
+    gb.apu->write(0xFF26, BIT7);
+    gb.apu->write(0xFF24, 0x77);
+    gb.apu->write(0xFF25, 0x11); // Channel 1 to left and right
+
+    // High-frequency Channel 1 (freq=2047 -> 4-tick period) at volume 15, 50% duty
+    gb.apu->write(0xFF10, 0x00);
+    gb.apu->write(0xFF11, 0x80);
+    gb.apu->write(0xFF12, 0xF0);
+    gb.apu->write(0xFF13, 0xFF);
+    gb.apu->write(0xFF14, BIT7 | 0x07);
+
+    for (int i = 0; i < 800; i++)
+        gb.apu->tick();
+
+    bool saw_nonzero_signal = false;
+    for (const auto &sample : driver.samples) {
+        if (sample.first == -32000 && sample.second == -32000) {
+            saw_nonzero_signal = true;
+            break;
+        }
+    }
+    EXPECT_TRUE(saw_nonzero_signal);
 }

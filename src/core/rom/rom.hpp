@@ -63,6 +63,7 @@ public:
 
     void set_dump_usage(bool dump_usage);
     void set_save_enabled(bool enabled);
+    bool get_save_enabled() const;
 
 private:
     const byte logo[48] = {

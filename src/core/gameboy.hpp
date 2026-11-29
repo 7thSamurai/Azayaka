@@ -100,5 +100,9 @@ private:
     std::string dmg_bios_path;
     std::string cgb_bios_path;
 
+    bool dump_usage;
+    float channel_volumes[4];
+
+    AudioDriver *audio_driver;
     Display *display;
 };

@@ -29,10 +29,11 @@ public:
     void load_state(State &state);
 
     void load_settings(Settings &settings);
+    void set_volumes(const float volumes[4]);
 
 private:
     void clear_regs();
-    s16 convert_sample(s16 sample);
+    s16 convert_sample(float sample);
 
     Channel *channels[4];
     float volume[4];

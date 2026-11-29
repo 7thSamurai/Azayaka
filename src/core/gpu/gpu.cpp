@@ -40,6 +40,8 @@ Gpu::Gpu(GameBoy *gb) : Component(gb) {
 
     timer     = 0;
     off_clock = 0;
+    mode3_irq_tick = 252;
+    mode3_end      = 253;
 
     std::fill(tile_set[0], tile_set[0] + 0x1800, 0x00);
     std::fill(tile_set[1], tile_set[1] + 0x1800, 0x00);
@@ -149,7 +151,7 @@ void Gpu::write(word address, byte value) {
     }
 
     else if (address >= 0xFE00 && address <= 0xFE9F) {
-        if (can_get_oam() && !gb->dma->is_transfering()) {
+        if (can_write_oam() && !gb->dma->is_transfering()) {
             address -= 0xFE00;
 
             sprites[address >> 2].write_byte(address, value);
@@ -163,7 +165,7 @@ void Gpu::write(word address, byte value) {
             write_lcdc(value);
             return;
         case 0xFF41:
-            lcdc_stat = value & 0xF8;
+            lcdc_stat = (lcdc_stat & 0x07) | (value & 0xF8);
 
             if (lcdc.lcd_on())
                 check_stat_intr();
@@ -180,7 +182,7 @@ void Gpu::write(word address, byte value) {
         case 0xFF45:
             ly_compare = value;
 
-            if (lcdc.lcd_on()) {
+            if (lcdc.lcd_on() && !(scan_line < 144 && !lcd_first_line && timer < 4)) {
                 check_lyc();
                 check_stat_intr();
             }
@@ -232,7 +234,7 @@ void Gpu::write_oam(word address, byte value) {
 }
 
 void Gpu::write_vram(word address, byte value) {
-    if (!can_get_vram())
+    if (!can_write_vram())
         return;
 
     if (address <= 0x17FF)
@@ -266,11 +268,14 @@ void Gpu::write_lcdc(byte value) {
     }
 
     else if (!lcd_was_on && lcdc.lcd_on()) {
+        timer = 0;
+        scan_line = 0;
+        window_counter = 0;
+        lcd_first_line = true;
+        set_mode(Mode_HBlank);
+
         check_lyc();
         check_stat_intr();
-
-        timer = 4;
-        lcd_first_line = true;
     }
 }
 
@@ -291,97 +296,152 @@ void Gpu::tick() {
 
     timer++;
 
-    switch (gpu_mode) {
-        case Mode_HBlank:
-            if (lcd_first_line) {
-                if (timer == 80) {
-                    timer = 0;
-                    lcd_first_line = false;
-                    set_mode(Mode_Vram);
-                }
+    if (lcd_first_line) {
+        if (timer == 80) {
+            const unsigned int mode3_len = compute_mode3_duration();
+            mode3_irq_tick = 80 + mode3_len;
+            mode3_end      = 80 + mode3_len;
+            set_mode(Mode_Vram);
+            check_stat_intr();
+        }
+        else if (timer == mode3_end) {
+            set_mode(Mode_HBlank);
+            check_stat_intr();
 
-                break;
+            if (render_enabled) {
+                render_background_scanline();
+                render_window_scanline();
+                render_sprite_scanline();
             }
-
+        }
+        else if (timer >= mode3_end && timer < 452) {
             if (gb->gbc_mode)
                 gb->hdma->set_hblank();
+        }
 
-            if (timer == hblank_ticks()) {
-                timer = 0;
-                scan_line++;
+        if (timer == 452) {
+            timer = 0;
+            lcd_first_line = false;
+            scan_line = 1;
+            lcdc_stat &= ~BIT2;
+            set_mode(Mode_HBlank);
+            check_stat_intr(false, true, false);
+        }
 
+        return;
+    }
+
+    if (scan_line < 144) {
+        if (timer == 4) {
+            set_mode(Mode_Oam);
+            check_lyc();
+            check_stat_intr();
+        }
+        else if (timer == 80) {
+            const unsigned int mode3_len = compute_mode3_duration();
+            mode3_irq_tick = 80 + mode3_len;
+            mode3_end      = 81 + mode3_len;
+        }
+        else if (timer == 84) {
+            set_mode(Mode_Vram);
+            check_stat_intr();
+        }
+        else if (timer == mode3_irq_tick) {
+            check_stat_intr(false, false, true);
+        }
+        else if (timer == mode3_end) {
+            set_mode(Mode_HBlank);
+            check_stat_intr();
+
+            if (render_enabled) {
+                render_background_scanline();
+                render_window_scanline();
+                render_sprite_scanline();
+            }
+        }
+
+        if (gpu_mode == Mode_HBlank && timer >= mode3_end) {
+            if (gb->gbc_mode)
+                gb->hdma->set_hblank();
+        }
+
+        if (scan_line == 143 && timer == 452 && gb->gbc_mode) {
+            check_stat_intr(true);
+        }
+
+        if (timer == 456) {
+            timer = 0;
+            scan_line++;
+
+            if (scan_line == 144) {
+                set_mode(Mode_VBlank);
                 check_lyc();
+                check_stat_intr(!gb->gbc_mode);
 
-                if (scan_line == 144) {
-                    set_mode(Mode_VBlank);
-                    check_stat_intr(1);
-
-                    gb->cpu->trigger_interrupt(INT40);
-                    refresh_screen = 1;
-                }
-
-                else {
-                    set_mode(Mode_Oam);
-                    check_stat_intr();
-                }
+                gb->cpu->trigger_interrupt(INT40);
+                refresh_screen = 1;
             }
-
-            break;
-
-        case Mode_VBlank:
-            if (timer == 456) {
-                timer = 0;
-                scan_line++;
-
-                check_lyc();
-                check_stat_intr();
-
-                if (scan_line == 154) {
-                    set_mode(Mode_Oam);
-                    scan_line = 0;
-                    window_counter = 0;
-
-                    check_lyc();
-                    check_stat_intr();
-                }
-            }
-
-            break;
-
-        case Mode_Oam:
-            if (timer == 80) {
-                timer = 0;
-                set_mode(Mode_Vram);
-            }
-
-            break;
-
-        case Mode_Vram:
-            if (timer == 172) {
-                timer = 0;
+            else {
+                lcdc_stat &= ~BIT2;
                 set_mode(Mode_HBlank);
-
-                check_stat_intr();
-
-                // Optimize when running headless for the Tester
-                if (render_enabled) {
-                    render_background_scanline();
-                    render_window_scanline();
-                    render_sprite_scanline();
-                }
+                check_stat_intr(false, true, false);
             }
+        }
+    }
+    else {
+        if (timer == 456) {
+            timer = 0;
+            scan_line++;
 
-            break;
+            if (scan_line == 154) {
+                scan_line = 0;
+                window_counter = 0;
+                lcdc_stat &= ~BIT2;
+                set_mode(Mode_HBlank);
+                check_stat_intr(false, true, false);
+            }
+            else {
+                check_lyc();
+                check_stat_intr();
+            }
+        }
     }
 }
 
-unsigned int Gpu::hblank_ticks() const {
-    const unsigned int offset = scroll_x & 7;
-    if (offset == 0)
-        return 204;
-    if (offset <= 4)
-        return 200;
-    return 196;
+unsigned int Gpu::compute_mode3_duration() const {
+    unsigned int duration = 172 + (scroll_x & 7);
+
+    if (lcdc.sprite_on()) {
+        const int height = lcdc.sprite_size();
+        int sprite_count = 0;
+        int bucket_stall[23] = {};
+
+        for (int i = 0; i < 40; i++) {
+            const Sprite &s = sprites[i];
+            if ((s.get_y() <= scan_line) && ((s.get_y() + height) > scan_line)) {
+                const int oam_x = s.read_byte(1);
+                if (oam_x < 168) {
+                    duration += 6;
+                    const int pos = oam_x + (scroll_x & 7);
+                    const int bucket = pos >> 3;
+                    const int stall = 5 - (pos & 7);
+                    if (stall > bucket_stall[bucket])
+                        bucket_stall[bucket] = stall;
+                }
+
+                if (++sprite_count == 10)
+                    break;
+            }
+        }
+
+        for (int b = 0; b < 23; b++)
+            duration += bucket_stall[b];
+    }
+
+    if (lcdc.window_on() && (lcdc.background_on() || gb->gbc_mode) && window_y <= scan_line && window_x <= 166)
+        duration += 6;
+
+    return duration;
 }
 
 void Gpu::check_lyc() {
@@ -391,11 +451,14 @@ void Gpu::check_lyc() {
         lcdc_stat &= ~BIT2;
 }
 
-void Gpu::check_stat_intr(bool vblank_trigger) {
-    if ((gpu_mode == Mode_HBlank && lcdc_stat & BIT3) ||
-        (gpu_mode == Mode_VBlank && lcdc_stat & BIT4) ||
-        (gpu_mode == Mode_Oam    && lcdc_stat & BIT5) ||
-        (vblank_trigger          && lcdc_stat & BIT5) || // OAM enable also triggers VBLANK
+void Gpu::check_stat_intr(bool vblank_trigger, bool oam_trigger, bool hblank_trigger) {
+    const bool hblank_active = hblank_trigger || (gpu_mode == Mode_HBlank && (lcd_first_line || timer >= mode3_end));
+    const bool oam_active    = oam_trigger    || (gpu_mode == Mode_Oam);
+
+    if ((hblank_active && (lcdc_stat & BIT3)) ||
+        (gpu_mode == Mode_VBlank && (lcdc_stat & BIT4)) ||
+        (oam_active    && (lcdc_stat & BIT5)) ||
+        (vblank_trigger && (lcdc_stat & BIT5)) || // OAM enable also triggers VBLANK
         ((lcdc_stat & BIT6) && (lcdc_stat & BIT2)))
     {
         if (!stat_intr) {
@@ -677,10 +740,32 @@ inline void Gpu::set_mode(Mode mode) {
 }
 
 bool Gpu::can_get_vram() const {
-    return gpu_mode != Mode_Vram;
+    if (!lcdc.lcd_on())
+        return true;
+    if (gpu_mode == Mode_Vram)
+        return false;
+    return !(!lcd_first_line && scan_line < 144 && timer >= 80 && timer < 84);
+}
+
+bool Gpu::can_write_vram() const {
+    return !lcdc.lcd_on() || gpu_mode != Mode_Vram;
 }
 
 bool Gpu::can_get_oam() const {
+    if (!lcdc.lcd_on())
+        return true;
+    if (lcd_first_line)
+        return gpu_mode != Mode_Vram;
+    if (scan_line < 144)
+        return timer >= mode3_end;
+    return true;
+}
+
+bool Gpu::can_write_oam() const {
+    if (!lcdc.lcd_on())
+        return true;
+    if (!lcd_first_line && scan_line < 144 && timer >= 80 && timer < 84)
+        return true;
     return gpu_mode != Mode_Oam && gpu_mode != Mode_Vram;
 }
 
@@ -775,6 +860,8 @@ void Gpu::save_state(State &state) {
 
     state.write32(timer);
     state.write32(off_clock);
+    state.write32(mode3_irq_tick);
+    state.write32(mode3_end);
 
     state.write8(window_y);
     state.write8(window_x);
@@ -818,6 +905,8 @@ void Gpu::load_state(State &state) {
 
     timer     = state.read32();
     off_clock = state.read32();
+    mode3_irq_tick = state.read32();
+    mode3_end      = state.read32();
 
     window_y       = state.read8();
     window_x       = state.read8();

@@ -19,6 +19,9 @@ public:
     DisplayGL(SDL_Window *window);
     ~DisplayGL();
 
+    DisplayGL(const DisplayGL &) = delete;
+    DisplayGL &operator=(const DisplayGL &) = delete;
+
     void display(int index = 0) override;
     void clear() override;
     void show () override;

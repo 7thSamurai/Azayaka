@@ -16,6 +16,8 @@ Texture::~Texture() {
 }
 
 void Texture::create() {
+    destroy();
+
     LOG_DEBUG("Creating OpenGL texture...");
 
     glGenTextures(1, &id);

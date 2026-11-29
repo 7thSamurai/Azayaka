@@ -17,7 +17,7 @@
 
 ## Mooneye Test Suite
 
-**85/112 passed**
+**92/112 passed**
 
 | Test | Result |
 | --- | --- |
@@ -66,12 +66,12 @@
 | acceptance/ppu/hblank_ly_scx_timing-GS.gb | :+1: |
 | acceptance/ppu/intr_1_2_timing-GS.gb | :+1: |
 | acceptance/ppu/intr_2_0_timing.gb | :+1: |
-| acceptance/ppu/intr_2_mode0_timing.gb | :x: |
-| acceptance/ppu/intr_2_mode0_timing_sprites.gb | :x: |
-| acceptance/ppu/intr_2_mode3_timing.gb | :x: |
-| acceptance/ppu/intr_2_oam_ok_timing.gb | :x: |
-| acceptance/ppu/lcdon_timing-GS.gb | :x: |
-| acceptance/ppu/lcdon_write_timing-GS.gb | :x: |
+| acceptance/ppu/intr_2_mode0_timing.gb | :+1: |
+| acceptance/ppu/intr_2_mode0_timing_sprites.gb | :+1: |
+| acceptance/ppu/intr_2_mode3_timing.gb | :+1: |
+| acceptance/ppu/intr_2_oam_ok_timing.gb | :+1: |
+| acceptance/ppu/lcdon_timing-GS.gb | :+1: |
+| acceptance/ppu/lcdon_write_timing-GS.gb | :+1: |
 | acceptance/ppu/stat_irq_blocking.gb | :+1: |
 | acceptance/ppu/stat_lyc_onoff.gb | :+1: |
 | acceptance/ppu/vblank_stat_intr-GS.gb | :+1: |
@@ -132,6 +132,6 @@
 | misc/boot_hwio-C.gb | :x: |
 | misc/boot_regs-A.gb | :x: |
 | misc/boot_regs-cgb.gb | :x: |
-| misc/ppu/vblank_stat_intr-C.gb | :x: |
+| misc/ppu/vblank_stat_intr-C.gb | :+1: |
 
-Automatically generated at **2026-11-29 01:40:29**
+Automatically generated at **2026-11-29 15:25:39**

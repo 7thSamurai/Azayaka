@@ -17,10 +17,19 @@
 #include "core/state.hpp"
 #include "core/input/input.hpp"
 #include "core/display/display.hpp"
+#include "common/logger.hpp"
 #include "common/string_utils.hpp"
 #include "core/settings.hpp"
 
 GameBoy::GameBoy() {
+    gbc_mode = false;
+    dump_usage = false;
+    audio_driver = nullptr;
+    display = nullptr;
+
+    for (int i = 0; i < 4; i++)
+        channel_volumes[i] = 1.0f;
+
     startup();
 }
 
@@ -36,6 +45,7 @@ int GameBoy::load_rom(const std::string &path, std::string &error, bool dump_usa
 
     gbc_mode = rom->is_gbc();
     rom_path = path;
+    this->dump_usage = dump_usage;
 
     rom->set_dump_usage(dump_usage);
 
@@ -49,6 +59,7 @@ int GameBoy::load_rom_force_mode(const std::string &path, std::string &error, bo
 
     this->gbc_mode = gbc_mode;
     rom_path = path;
+    this->dump_usage = dump_usage;
 
     rom->set_dump_usage(dump_usage);
 
@@ -60,11 +71,20 @@ void GameBoy::init() {
 }
 
 void GameBoy::reset() {
+    const bool save_enabled = rom->get_save_enabled();
+
     shutdown();
     startup();
 
-    std::string error;
-    load_rom_force_mode(rom_path, error, gbc_mode);
+    rom->set_save_enabled(save_enabled);
+
+    if (!rom_path.empty()) {
+        std::string error;
+        if (load_rom_force_mode(rom_path, error, gbc_mode, dump_usage) < 0)
+            LOG_ERROR("Failed to reload ROM on reset: " + error);
+    }
+
+    init();
 }
 
 // Function to run the GameBoy for 1 emulator frame
@@ -100,6 +120,7 @@ bool GameBoy::is_frame_done() {
 }
 
 void GameBoy::bind_audio_driver(AudioDriver *audio_driver) {
+    this->audio_driver = audio_driver;
     apu->bind_audio_driver(audio_driver);
 }
 
@@ -258,6 +279,11 @@ void GameBoy::load_settings(Settings &settings) {
     dmg_bios_path = settings.bios_dmg_path;
     cgb_bios_path = settings.bios_cgb_path;
 
+    channel_volumes[0] = settings.audio_channel1_volume / 100.0f;
+    channel_volumes[1] = settings.audio_channel2_volume / 100.0f;
+    channel_volumes[2] = settings.audio_channel3_volume / 100.0f;
+    channel_volumes[3] = settings.audio_channel4_volume / 100.0f;
+
     apu->load_settings(settings);
 }
 
@@ -273,6 +299,9 @@ void GameBoy::startup() {
     timer    = new Timer  (this);
     joypad   = new Joypad (this);
     serial   = new Serial (this);
+
+    apu->bind_audio_driver(audio_driver);
+    apu->set_volumes(channel_volumes);
 
     mmu->register_component(boot_rom, 0x0000, 0x00FF);
     mmu->register_component(rom,      0x0100, 0x7FFF);

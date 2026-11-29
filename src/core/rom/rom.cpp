@@ -363,6 +363,10 @@ void Rom::set_save_enabled(bool enabled) {
     save_enabled = enabled;
 }
 
+bool Rom::get_save_enabled() const {
+    return save_enabled;
+}
+
 Plain::Plain() : Cart() {
 }
 

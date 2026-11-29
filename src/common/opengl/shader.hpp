@@ -16,7 +16,11 @@ public:
 
     ~Shader();
 
+    Shader(const Shader &) = delete;
+    Shader &operator=(const Shader &) = delete;
+
     void create(const std::string &vertex_path, const std::string &frag_path);
+    void destroy();
     void use() const;
 
     void uniform1i(const std::string &name, int value);

@@ -4,6 +4,8 @@
 
 #include <gtest/gtest.h>
 
+#include "core/audio/apu.hpp"
+#include "core/audio/audio_driver.hpp"
 #include "core/cpu/cpu.hpp"
 #include "core/gameboy.hpp"
 #include "core/memory/mmu.hpp"
@@ -188,4 +190,73 @@ TEST(MemoryDisassemblerTest, DisassemblesOneTwoThreeByteAndCbInstructions) {
 
     EXPECT_EQ(dis.disassemble_byte(gb.mmu, 0xC008, instr), 1);
     EXPECT_NE(instr.find("LCDC"), std::string::npos);
+}
+
+TEST(GameBoyTest, ResetReinitializesCpuIoAndPreservesSettings) {
+    TempDir dir("azayaka_reset");
+
+    class CountingAudioDriver : public AudioDriver {
+    public:
+        int start(unsigned int sr, unsigned int bs) override {
+            sample_rate = sr;
+            buffer_size = bs;
+            return 0;
+        }
+        void stop() override {}
+        void pause(bool) override {}
+        void set_sync_to_audio(bool sync) override { sync_to_audio = sync; }
+        void internal_add_sample(s16 left, s16 right) override {
+            sample_count++;
+            last_left = left;
+            last_right = right;
+        }
+        int sample_count = 0;
+        s16 last_left = 0;
+        s16 last_right = 0;
+    };
+
+    GameBoy gb;
+    ASSERT_TRUE(load_program_into_gb(gb, dir, {
+        0x3E, 0x42, // LD A, 0x42
+        0xEA, 0x00, 0xC0, // LD (0xC000), A
+        0x3E, 0x00, // LD A, 0x00
+        0xE0, 0x40, // LDH (0xFF40), A -> disable LCD
+    }));
+    gb.rom->set_save_enabled(false);
+
+    Settings settings;
+    settings.audio_channel1_volume = 0;
+    settings.audio_channel2_volume = 0;
+    settings.audio_channel3_volume = 0;
+    settings.audio_channel4_volume = 0;
+    gb.load_settings(settings);
+
+    CountingAudioDriver driver;
+    gb.bind_audio_driver(&driver);
+
+    for (int i = 0; i < 4; i++)
+        gb.cpu->step();
+
+    EXPECT_EQ(gb.mmu->read_byte(0xC000), 0x42);
+    EXPECT_EQ(gb.mmu->read_byte(0xFF40), 0x00);
+    EXPECT_NE(gb.cpu->get_pc(), 0x0100);
+
+    gb.reset();
+
+    // CPU and IO registers are reinitialized via run_bios()
+    EXPECT_EQ(gb.cpu->get_pc(), 0x0100);
+    EXPECT_EQ(gb.cpu->get_sp(), 0xFFFE);
+    EXPECT_EQ(gb.cpu->get_reg8('a'), 0x01);
+    EXPECT_EQ(gb.mmu->read_byte(0xC000), 0x00);
+    EXPECT_EQ(gb.mmu->read_byte(0xFF40), 0x91);
+    EXPECT_FALSE(gb.rom->get_save_enabled());
+
+    // Bound audio driver and channel volume settings survive reset
+    const int prev_samples = driver.sample_count;
+    for (int i = 0; i < 100; i++)
+        gb.apu->tick();
+    EXPECT_GT(driver.sample_count, prev_samples);
+    // All channel volumes were 0 -> muted sample (-32 * 1024)
+    EXPECT_EQ(driver.last_left, static_cast<s16>(-32 * 1024));
+    EXPECT_EQ(driver.last_right, static_cast<s16>(-32 * 1024));
 }
