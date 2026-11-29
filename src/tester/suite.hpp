@@ -35,9 +35,6 @@ public:
     // Discover ROMs and enqueue jobs for this suite
     bool prepare_jobs(std::vector<Job> &jobs);
 
-    // Run the test suite (Returns false if there are any errors getting the ROMs to run)
-    bool run(const CsvFile &correct_results);
-
     // Get the test results
     const std::vector<Result> &results() const;
 

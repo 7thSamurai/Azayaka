@@ -84,36 +84,6 @@ bool TestSuite::prepare_jobs(std::vector<Job> &jobs) {
     return true;
 }
 
-bool TestSuite::run(const CsvFile &correct_results) {
-    // Grab the start time
-    auto start = std::chrono::steady_clock::now();
-
-    std::vector<Job> jobs;
-    if (!prepare_jobs(jobs))
-        return false;
-
-    std::cout << "\n\033[1;92m[======]\033[0m Running " << jobs.size() << " tests from " << name() << " suite" << std::endl;
-
-    if (!Job::run_all(jobs, correct_results))
-        return false;
-
-    unsigned int pass_count = 0;
-    for (const auto &result : results_) {
-        if (result.passed)
-            pass_count++;
-    }
-
-    // Find the total time it took this suite to run
-    auto end  = std::chrono::steady_clock::now();
-    auto time = std::chrono::duration_cast<std::chrono::seconds>(end - start);
-
-    // Print out status information
-    std::cout << "\033[1;92m[------]\033[0m Ran " << results_.size() << " tests (" << StringUtils::format_seconds(time) << " sec)" << std::endl;
-    std::cout << "\033[1;92m[------]\033[0m " << pass_count << "/" << results_.size() << " passed (" << (results_.size() - pass_count) << " failed)" << std::endl;
-
-    return true;
-}
-
 const std::vector<TestSuite::Result> &TestSuite::results() const {
     return results_;
 }
