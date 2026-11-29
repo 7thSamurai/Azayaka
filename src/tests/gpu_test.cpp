@@ -140,8 +140,10 @@ TEST(GpuTest, LcdOffRefreshesEveryFrameAndModesTransitionOnLcdOn) {
     gb.gpu->write(0xFF41, BIT6); // LYC=LY STAT interrupt enable
     gb.gpu->write(0xFF40, 0x91); // LCD on, BG on, 0x8000 tiles
 
-    // First line after LCD on starts in Mode_HBlank for 76 ticks (timer starts at 4, ends at 80), then enters Mode_Vram (mode 3)
-    tick_gpu(gb.gpu, 76);
+    // First line after LCD on starts in Mode_HBlank for 80 ticks, then enters Mode_Vram (mode 3)
+    tick_gpu(gb.gpu, 79);
+    EXPECT_EQ(gb.gpu->read(0xFF41) & 0x03, 0);
+    gb.gpu->tick();
     EXPECT_EQ(gb.gpu->read(0xFF41) & 0x03, 3);
     // VRAM is inaccessible during Mode_Vram
     EXPECT_EQ(gb.gpu->read(0x8000), 0xFF);
@@ -151,16 +153,22 @@ TEST(GpuTest, LcdOffRefreshesEveryFrameAndModesTransitionOnLcdOn) {
     EXPECT_EQ(gb.gpu->read(0xFF41) & 0x03, 0);
     EXPECT_NE(gb.gpu->read(0x8000), 0xFF);
 
-    // Complete line 0 (204 ticks) -> LY=1, Mode_Oam (mode 2)
-    tick_gpu(gb.gpu, 204);
+    // Complete line 0 (200 ticks remaining of 452) -> LY=1, OAM read locked, STAT mode 0 for 4 ticks
+    tick_gpu(gb.gpu, 200);
     EXPECT_EQ(gb.gpu->read(0xFF44), 1);
+    EXPECT_EQ(gb.gpu->read(0xFF41) & 0x03, 0);
+    EXPECT_EQ(gb.gpu->read(0xFE00), 0xFF);
+
+    // After 4 ticks -> STAT enters Mode_Oam (mode 2)
+    tick_gpu(gb.gpu, 4);
     EXPECT_EQ(gb.gpu->read(0xFF41) & 0x03, 2);
     // OAM is inaccessible during Mode_Oam
     EXPECT_EQ(gb.gpu->read(0xFE00), 0xFF);
 
-    // Complete line 1 (80 + 172 + 204 = 456 ticks) -> LY=2 triggers LYC coincidence & STAT interrupt
-    tick_gpu(gb.gpu, 456);
+    // Complete line 1 (452 remaining ticks of 456) -> LY=2; after 4 ticks STAT enters Mode_Oam & LYC triggers
+    tick_gpu(gb.gpu, 452);
     EXPECT_EQ(gb.gpu->read(0xFF44), 2);
+    tick_gpu(gb.gpu, 4);
     EXPECT_NE(gb.gpu->read(0xFF41) & BIT2, 0);
     EXPECT_NE(gb.mmu->get_interrupt_flags() & BIT1, 0);
 }
@@ -198,8 +206,8 @@ TEST(GpuTest, GbcVramBankingAndDmgTileRendering) {
 
     // Turn LCD on (0x91 = LCD on, BG unsigned 0x8000, BG map 0x9800, BG on)
     dmg_gb.gpu->write(0xFF40, 0x91);
-    // Run scanline 0 through Mode_Vram completion (76 + 172 ticks)
-    tick_gpu(dmg_gb.gpu, 76 + 172);
+    // Run scanline 0 through Mode_Vram completion (80 + 172 ticks)
+    tick_gpu(dmg_gb.gpu, 80 + 172);
 
     const Color *fb = dmg_gb.get_screen_buffer();
     for (int x = 0; x < 8; x++)
@@ -207,4 +215,25 @@ TEST(GpuTest, GbcVramBankingAndDmgTileRendering) {
     // Tile 0 (next 8 pixels) is color index 0 -> white
     for (int x = 8; x < 16; x++)
         EXPECT_EQ(fb[x], Color(0xFF, 0xFF, 0xFF, 0xFF));
+}
+
+TEST(GpuTest, Mode3DurationAccountsForScxAndSpritePenalties) {
+    GameBoy gb;
+    gb.gbc_mode = false;
+
+    // Place one sprite on scanline 1 (OAM Y = 16 + 1 = 17, OAM X = 0 -> pos = 0 + 3 = 3 -> +6 + 2 ticks)
+    gb.gpu->write(0xFE00, 17);
+    gb.gpu->write(0xFE01, 0);
+    gb.gpu->write(0xFF43, 3); // SCX & 7 == 3 -> +3 ticks
+    gb.gpu->write(0xFF40, 0x93); // LCD on, OBJ on, BG on
+
+    // Finish line 0 (452 ticks) -> line 1 starts
+    tick_gpu(gb.gpu, 452);
+    EXPECT_EQ(gb.gpu->read(0xFF44), 1);
+
+    // Mode 2 starts at tick 4, Mode 3 STAT starts at tick 84; duration = 172 + 3 + 8 = 183 -> mode3_end = 81 + 183 = 264
+    tick_gpu(gb.gpu, 263);
+    EXPECT_EQ(gb.gpu->read(0xFF41) & 0x03, 3);
+    gb.gpu->tick();
+    EXPECT_EQ(gb.gpu->read(0xFF41) & 0x03, 0);
 }
