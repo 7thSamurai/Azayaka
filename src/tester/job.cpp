@@ -259,16 +259,16 @@ bool Job::run_all(const std::vector<Job> &jobs, const IniFile &config) {
             }
 
             if (result.skipped) {
-                std::cout << "\033[1;96m[SKIP]\033[0m ";
+                std::cout << "\033[1;96m[SKIP]\033[0m   ";
             }
             else if (result.timed_out) {
                 std::cout << "\033[1;93m[TIMEOUT]\033[0m ";
             }
             else if (result.xfail && result.passed) {
-                std::cout << "\033[1;96m[XPASS]\033[0m ";
+                std::cout << "\033[1;96m[XPASS]\033[0m  ";
             }
             else if (result.xfail && !result.passed) {
-                std::cout << "\033[1;93m[XFAIL]\033[0m ";
+                std::cout << "\033[1;93m[XFAIL]\033[0m  ";
             }
             else if (result.passed) {
                 std::cout << "\033[1;92m[PASSED]\033[0m ";
