@@ -89,9 +89,10 @@ bool TestSuite::run(const CsvFile &correct_results) {
         gb.init();
         gb.rom->set_save_enabled(false);
 
-        // Now run the Game Boy until the test is complete
+        // Run until the test is complete, checking periodically to avoid overhead
         while (!done(gb)) {
-            gb.cpu->step();
+            for (int i = 0; i < 4096; i++)
+                gb.cpu->step();
         }
 
         // Make sure that the screen is fully rendered

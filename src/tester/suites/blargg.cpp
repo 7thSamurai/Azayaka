@@ -17,15 +17,20 @@ const char *BlarggSuite::title() const {
 
 bool BlarggSuite::done(GameBoy &gb) {
     auto pc = gb.cpu->get_pc();
+    byte op = gb.mmu->read_byte(pc);
 
-    if (gb.mmu->read_byte(pc+0) == 0x18 && // jp
+    if (op == 0x18 &&                      // jr
         gb.mmu->read_byte(pc+1) == 0xFE)   // -2
+    {
         return true;
+    }
 
-    if (gb.mmu->read_byte(pc+0) == 0xc3 &&        // jp
+    if (op == 0xC3 &&                             // jp
         gb.mmu->read_byte(pc+1) == (pc & 0xFF) && // LSB of pc
         gb.mmu->read_byte(pc+2) == (pc >> 8))     // MSB of pc
+    {
         return true;
+    }
 
     return false;
 }

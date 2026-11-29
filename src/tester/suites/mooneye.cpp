@@ -17,12 +17,14 @@ const char *MooneyeSuite::title() const {
 
 bool MooneyeSuite::done(GameBoy &gb) {
     auto pc = gb.cpu->get_pc();
+    byte op = gb.mmu->read_byte(pc);
 
-    // See https://github.com/Gekkio/mooneye-test-suite/#passfail-reporting
-    if (gb.mmu->read_byte(pc+0) == 0x40 && // ld b, b
-        gb.mmu->read_byte(pc+1) == 0x18 && // jr
-        gb.mmu->read_byte(pc+2) == 0xFE)   // -2
+    if (op == 0x18 &&                      // jr
+        gb.mmu->read_byte(pc+1) == 0xFE && // -2
+        gb.mmu->read_byte(pc-1) == 0x40)   // preceded by ld b, b
+    {
         return true;
+    }
 
     return false;
 }
