@@ -17,6 +17,9 @@ public:
     DisplaySDL(SDL_Window *window);
     ~DisplaySDL();
 
+    DisplaySDL(const DisplaySDL &) = delete;
+    DisplaySDL &operator=(const DisplaySDL &) = delete;
+
     void display(int index = 0) override;
     void clear() override;
     void show () override;

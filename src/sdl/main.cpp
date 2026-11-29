@@ -453,6 +453,7 @@ int main(int argc, char **argv) {
     }
 
     audio_driver.stop();
+    window.destroy();
 
     LOG_DEBUG("Shutting down SDL...");
 

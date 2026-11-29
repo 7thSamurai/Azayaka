@@ -16,7 +16,11 @@ public:
     WindowSDL();
     ~WindowSDL();
 
+    WindowSDL(const WindowSDL &) = delete;
+    WindowSDL &operator=(const WindowSDL &) = delete;
+
     int create(const std::string &title, float scale, bool multiplayer, bool force_sdl);
+    void destroy();
 
     void update(const Color *buffer);
     void update(const Color *buffer, int index);
@@ -39,4 +43,5 @@ protected:
     SDL_GLContext gl_context;
 
     Display *display;
+    bool video_initialized;
 };
