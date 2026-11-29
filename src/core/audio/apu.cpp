@@ -16,6 +16,8 @@
 #include "core/audio/channel3.hpp"
 #include "core/audio/channel4.hpp"
 
+#include <algorithm>
+#include <cmath>
 #include <iostream>
 
 Apu::Apu(GameBoy *gb) : Component(gb) {
@@ -120,11 +122,10 @@ void Apu::tick() {
         frequency_counter = 95;
 
         if (audio_driver != nullptr) {
-            int left = 0, right = 0;
-            byte output;
+            float left = 0.0f, right = 0.0f;
 
             for (int i = 0; i < 4; i++) {
-                output = channels[i]->get_output() * volume[i];
+                const float output = channels[i]->get_output() * volume[i];
 
                 if (left_enables[i])
                     left += output;
@@ -350,6 +351,7 @@ void Apu::clear_regs() {
     }
 }
 
-s16 Apu::convert_sample(s16 sample) {
-    return (sample-32) << 10;
+s16 Apu::convert_sample(float sample) {
+    const long scaled = std::lround((sample - 32.0f) * 1024.0f);
+    return static_cast<s16>(std::clamp(scaled, -32768L, 32767L));
 }
