@@ -36,8 +36,8 @@ int main(int argc, char **argv) {
         suites.push_back(StringUtils::to_lower(argv[i]));
 
     // Run the tester
-    auto csv_path = (test_dir / "test_results.csv").string();
-    if (!tester.run(csv_path, suites)) {
+    auto config_path = (test_dir / "tests.ini").string();
+    if (!tester.run(config_path, suites)) {
         return 1;
     }
 

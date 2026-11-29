@@ -6,7 +6,7 @@ You can view the test results [here](TestResults.md)
 
 ## Description
 
-The tester scans a directory for test roms. It then runs each one of those roms until an infinite loop is detected, signaling that the test has finished. It then saves a screenshot as a BMP image, that way you can reference the result later. It generates a checksum of the old screenshot and the new screenshot. If those differ it alerts you that the result of that test has changed. It also compares the new checksum to the corresponding checksum in the test results CSV file to determine if the test passed or not. It then automatically generates a markdown file containing a table of every test and result.
+The tester scans a directory for test roms. It runs each one until completion (or timeout) and checks pass/fail natively per suite (cartridge RAM/serial output for Blargg, CPU registers for automated Mooneye tests) or against a screenshot CRC32 for visual-only tests. It also saves a BMP screenshot for each test, alerts you if the screenshot checksum changed compared to the previous run, and generates a Markdown results table.
 
 ## Acquiring the test Roms
 
@@ -18,16 +18,17 @@ A copy of all the tests are also included in the [tests directory](tests/) of th
 
 There needs to be a folder which contains directories called "blargg" and "mooneye" which contain the respective roms.
 
-There also need to be a .csv file which contains the correct results for each rom.
+An optional `tests.ini` file in that folder provides per-test overrides and visual-test baselines.
 
-Note: Be sure to remove the "utils" folder in the Mooneye tests. Otherwise the tester will freeze. 
+## Test Configuration (`tests.ini`)
 
-## Test Results CSV
+`tests.ini` uses standard INI sections and `#`/`;` comments:
 
-The first row must contain columns called "type", "name" and "crc32". These can be in any order you desire.
-
-Starting at the second row, every row contains an entry for each rom. The "name" column must contain the name of the rom. The "type" column must be "blargg" or "mooneye". The "crc32" column contains the crc32 checksum of the correct result.
-
-Note: Azayaka comes with such a CSV file, which is named "TestResults.csv".
+* `[defaults]` supports `timeout_s` (default `15`).
+* `[<suite>/<rom>]` (e.g. `[mooneye/manual-only/sprite_priority.gb]`) supports:
+  * `crc32` — expected hex CRC32 of the output BMP (required for visual-only tests)
+  * `mode` — `dmg` or `cgb` to force hardware mode
+  * `timeout_sec` — per-test timeout override in seconds
+  * `skip` / `xfail` — boolean (`True`/`False`) with an optional `reason` string
 
 

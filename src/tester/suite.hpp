@@ -9,7 +9,6 @@
 #include <vector>
 
 class GameBoy;
-class CsvFile;
 class Job;
 
 // Base test suite
@@ -39,6 +38,8 @@ public:
         bool old_passed = false;
         bool timed_out = false;
         bool errored = false;
+        bool skipped = false;
+        bool xfail = false;
     };
 
     TestSuite(const std::string &base_path);

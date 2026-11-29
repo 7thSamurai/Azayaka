@@ -8,7 +8,6 @@ find_package(Threads REQUIRED)
 
 add_executable(
     Azayaka-tester
-	csv_file.cpp
 	job.cpp
 	main.cpp
 	suite.cpp

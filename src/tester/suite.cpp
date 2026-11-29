@@ -3,7 +3,6 @@
 // SPDX-License-Identifier: MIT
 
 #include "tester/suite.hpp"
-#include "tester/csv_file.hpp"
 #include "tester/job.hpp"
 #include "common/string_utils.hpp"
 
