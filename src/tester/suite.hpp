@@ -4,6 +4,7 @@
 
 #pragma once
 
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -15,11 +16,22 @@ class Job;
 class TestSuite
 {
 public:
+    enum class CheckResult {
+        Passed,
+        Failed,
+        UseChecksum
+    };
+
+    struct TestContext {
+        virtual ~TestContext() = default;
+    };
+
     // Test Results data structure
     struct Result {
         std::string name;
         std::string type;
         std::string error_msg;
+        std::string details;
 
         bool changed = false;
         bool created = false;
@@ -45,8 +57,18 @@ public:
     virtual const char *title() const = 0;
 
 protected:
+    // Optional per-test hook called after GameBoy::init() before execution
+    virtual std::unique_ptr<TestContext> begin_test(GameBoy &gb, const std::string &name) {
+        return nullptr;
+    }
+
     // Checks if the test has finished
     virtual bool done(GameBoy &gb) = 0;
+
+    // Evaluates native pass/fail once done(gb) returns true
+    virtual CheckResult check_result(GameBoy &gb, const std::string &name, TestContext *context) {
+        return CheckResult::UseChecksum;
+    }
 
     std::string base_path;
 
@@ -66,7 +88,9 @@ public:
     const char *title() const override;
 
 protected:
+    std::unique_ptr<TestContext> begin_test(GameBoy &gb, const std::string &name) override;
     bool done(GameBoy &gb) override;
+    CheckResult check_result(GameBoy &gb, const std::string &name, TestContext *context) override;
 };
 
 // Gekkio's Mooneye Test Suite
@@ -80,4 +104,5 @@ public:
 
 protected:
     bool done(GameBoy &gb) override;
+    CheckResult check_result(GameBoy &gb, const std::string &name, TestContext *context) override;
 };

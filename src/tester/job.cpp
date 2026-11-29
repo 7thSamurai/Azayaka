@@ -45,28 +45,34 @@ bool Job::run(const CsvFile &correct_results, std::string &error_msg) const {
         return false;
     };
 
-    // Find the correct checksum before running the ROM
-    auto it = correct_results.find_row("name", name);
-    if (it == correct_results.end()) {
-        return record_error("Missing entry in CSV for " + name);
-    }
-
-    auto crc_it = it->find("crc32");
-    if (crc_it == it->end() || crc_it->second.empty()) {
-        return record_error("Missing crc32 value in CSV for " + name);
-    }
-
-    unsigned long correct_checksum = 0;
-    try {
-        std::size_t pos = 0;
-        correct_checksum = std::stoul(crc_it->second, &pos, 16);
-        if (pos != crc_it->second.size()) {
-            return record_error("Invalid crc32 '" + crc_it->second + "' in CSV for " + name);
+    auto lookup_checksum = [&](unsigned long &checksum_out, std::string &csv_error) -> bool {
+        auto it = correct_results.find_row("name", name);
+        if (it == correct_results.end()) {
+            csv_error = "Missing entry in CSV for " + name;
+            return false;
         }
-    }
-    catch (const std::exception &) {
-        return record_error("Invalid crc32 '" + crc_it->second + "' in CSV for " + name);
-    }
+
+        auto crc_it = it->find("crc32");
+        if (crc_it == it->end() || crc_it->second.empty()) {
+            csv_error = "Missing crc32 value in CSV for " + name;
+            return false;
+        }
+
+        try {
+            std::size_t pos = 0;
+            checksum_out = std::stoul(crc_it->second, &pos, 16);
+            if (pos != crc_it->second.size()) {
+                csv_error = "Invalid crc32 '" + crc_it->second + "' in CSV for " + name;
+                return false;
+            }
+        }
+        catch (const std::exception &) {
+            csv_error = "Invalid crc32 '" + crc_it->second + "' in CSV for " + name;
+            return false;
+        }
+
+        return true;
+    };
 
     std::string error;
     GameBoy gb;
@@ -80,6 +86,8 @@ bool Job::run(const CsvFile &correct_results, std::string &error_msg) const {
     gb.init();
     gb.rom->set_save_enabled(false);
     gb.gpu->set_render_enabled(false);
+
+    auto context = suite->begin_test(gb, name);
 
     constexpr auto timeout = std::chrono::seconds(15);
     auto start_time = std::chrono::steady_clock::now();
@@ -100,9 +108,13 @@ bool Job::run(const CsvFile &correct_results, std::string &error_msg) const {
     // Get the checksum of the old screenshot
     bool old_exists = std::filesystem::is_regular_file(std::filesystem::path(bmp_path));
     auto old_checksum = Common::crc32(bmp_path);
-    bool old_passed = old_exists && old_checksum == correct_checksum;
 
-    // If the test timeouted, fill in the results ourselves
+    unsigned long correct_checksum = 0;
+    std::string csv_error;
+    bool has_csv = lookup_checksum(correct_checksum, csv_error);
+    bool old_passed = has_csv && old_exists && old_checksum == correct_checksum;
+
+    // If the test timed out, fill in the results ourselves
     if (timed_out) {
         TestSuite::Result result;
         result.name       = name;
@@ -118,6 +130,9 @@ bool Job::run(const CsvFile &correct_results, std::string &error_msg) const {
         return true;
     }
 
+    // Evaluate suite-native pass/fail before running extra display frames
+    auto native_check = suite->check_result(gb, name, context.get());
+
     // Make sure that a full frame is rendered to the screen buffer
     // (Finish the partial frame, and then complete a whole frame)
     gb.gpu->set_render_enabled(true);
@@ -129,8 +144,18 @@ bool Job::run(const CsvFile &correct_results, std::string &error_msg) const {
         return record_error("Failed to save BMP " + bmp_path);
     }
 
-    // Check if the test passed
     auto new_checksum = Common::crc32(bmp_path);
+
+    bool passed = false;
+    if (native_check == TestSuite::CheckResult::UseChecksum) {
+        if (!has_csv) {
+            return record_error(csv_error);
+        }
+        passed = (new_checksum == correct_checksum);
+    }
+    else {
+        passed = (native_check == TestSuite::CheckResult::Passed);
+    }
 
     // Generate the result into its pre-allocated slot
     TestSuite::Result result;
@@ -138,7 +163,7 @@ bool Job::run(const CsvFile &correct_results, std::string &error_msg) const {
     result.type       = suite->name();
     result.changed    = old_exists ? new_checksum != old_checksum : true;
     result.created    = !old_exists;
-    result.passed     = new_checksum == correct_checksum;
+    result.passed     = passed;
     result.old_passed = old_passed;
     result.timed_out  = false;
 
