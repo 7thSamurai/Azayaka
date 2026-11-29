@@ -350,7 +350,7 @@ inline byte Cpu::read_byte_inc_dec(word address) {
     return gb->mmu->read_byte(address);
 }
 
-inline byte Cpu::read_operand() {
+inline byte Cpu::read_oper() {
     tick4();
     if (is_oam_addr(pc))
         gb->gpu->corrupt_oam_read_inc_dec();
@@ -665,14 +665,14 @@ inline void Cpu::rst_n(byte n) {
 }
 
 inline void Cpu::jr_n() {
-    pc += s8(read_operand());
+    pc += s8(read_oper());
 
     tick4();
 }
 
 inline void Cpu::jp_nn() {
-    byte low  = read_operand();
-    byte high = read_operand();
+    byte low  = read_oper();
+    byte high = read_oper();
 
     pc = high << 8 | low;
 
@@ -709,8 +709,8 @@ inline void Cpu::pop_rr(byte &high, byte &low) {
 }
 
 inline void Cpu::ld_rr_nn(byte &high, byte &low) {
-    low  = read_operand();
-    high = read_operand();
+    low  = read_oper();
+    high = read_oper();
 }
 
 inline void Cpu::inc_rr(byte &high, byte &low) {
@@ -751,7 +751,7 @@ inline void Cpu::add_hl_rr(byte high, byte low) {
 }
 
 inline word Cpu::add_sp_n() {
-    word result = sp + s8(read_operand());
+    word result = sp + s8(read_oper());
 
     clear_flag(ZF | NF);
 
@@ -799,7 +799,7 @@ void Cpu::run_instr(byte instr) {
             dec_r(b);
             break;
         case 0x06:
-            b = read_operand();
+            b = read_oper();
             break;
         case 0x07:
             rlc_r(a);
@@ -807,8 +807,8 @@ void Cpu::run_instr(byte instr) {
             break;
         case 0x08:
             {
-                byte low  = read_operand();
-                byte high = read_operand();
+                byte low  = read_oper();
+                byte high = read_oper();
 
                 word addr = high << 8 | low;
 
@@ -833,7 +833,7 @@ void Cpu::run_instr(byte instr) {
             dec_r(c);
             break;
         case 0x0e:
-            c = read_operand();
+            c = read_oper();
             break;
         case 0x0f:
             rrc_r(a);
@@ -856,7 +856,7 @@ void Cpu::run_instr(byte instr) {
             dec_r(d);
             break;
         case 0x16:
-            d = read_operand();
+            d = read_oper();
             break;
         case 0x17:
             rl_r(a);
@@ -881,7 +881,7 @@ void Cpu::run_instr(byte instr) {
             dec_r(e);
             break;
         case 0x1e:
-            e = read_operand();
+            e = read_oper();
             break;
         case 0x1f:
             rr_r(a);
@@ -914,7 +914,7 @@ void Cpu::run_instr(byte instr) {
             dec_r(h);
             break;
         case 0x26:
-            h = read_operand();
+            h = read_oper();
             break;
         case 0x27:
             {
@@ -968,7 +968,7 @@ void Cpu::run_instr(byte instr) {
             dec_r(l);
             break;
         case 0x2e:
-            l = read_operand();
+            l = read_oper();
             break;
         case 0x2f:
             set_flag(NF | HF);
@@ -982,8 +982,8 @@ void Cpu::run_instr(byte instr) {
             break;
         case 0x31:
             {
-                byte low  = read_operand();
-                byte high = read_operand();
+                byte low  = read_oper();
+                byte high = read_oper();
 
                 sp = high << 8 | low;
             }
@@ -1022,7 +1022,7 @@ void Cpu::run_instr(byte instr) {
             }
             break;
         case 0x36:
-            write_byte(hl(), read_operand());
+            write_byte(hl(), read_oper());
             break;
         case 0x37:
             clear_flag(NF | HF);
@@ -1059,7 +1059,7 @@ void Cpu::run_instr(byte instr) {
             dec_r(a);
             break;
         case 0x3e:
-            a = read_operand();
+            a = read_oper();
             break;
         case 0x3f:
             clear_flag(NF | HF);
@@ -1253,7 +1253,7 @@ void Cpu::run_instr(byte instr) {
             push_rr(b, c);
             break;
         case 0xc6:
-            add_a_n(read_operand());
+            add_a_n(read_oper());
             break;
         case 0xc7:
             rst_n(0x00);
@@ -1276,7 +1276,7 @@ void Cpu::run_instr(byte instr) {
             }
             break;
         case 0xcb:
-            instr = read_operand();
+            instr = read_oper();
 
             switch (instr) {
             case 0x00: rlc_r(b); break;
@@ -1628,7 +1628,7 @@ void Cpu::run_instr(byte instr) {
             call_nn();
             break;
         case 0xce:
-            adc_a_n(read_operand());
+            adc_a_n(read_oper());
             break;
         case 0xcf:
             rst_n(0x08);
@@ -1663,7 +1663,7 @@ void Cpu::run_instr(byte instr) {
             push_rr(d, e);
             break;
         case 0xd6:
-            sub_a_n(read_operand());
+            sub_a_n(read_oper());
             break;
         case 0xd7:
             rst_n(0x10);
@@ -1697,13 +1697,13 @@ void Cpu::run_instr(byte instr) {
             break;
         case 0xdd: invalid_op(); break;
         case 0xde:
-            sbc_a_n(read_operand());
+            sbc_a_n(read_oper());
             break;
         case 0xdf:
             rst_n(0x18);
             break;
         case 0xe0:
-            write_byte(0xFF00 + read_operand(), a);
+            write_byte(0xFF00 + read_oper(), a);
             break;
         case 0xe1:
             pop_rr(h, l);
@@ -1717,7 +1717,7 @@ void Cpu::run_instr(byte instr) {
             push_rr(h, l);
             break;
         case 0xe6:
-            and_a_n(read_operand());
+            and_a_n(read_oper());
             break;
         case 0xe7:
             rst_n(0x20);
@@ -1731,8 +1731,8 @@ void Cpu::run_instr(byte instr) {
             break;
         case 0xea:
             {
-                byte low  = read_operand();
-                byte high = read_operand();
+                byte low  = read_oper();
+                byte high = read_oper();
 
                 write_byte(high << 8 | low, a);
             }
@@ -1741,13 +1741,13 @@ void Cpu::run_instr(byte instr) {
         case 0xec: invalid_op(); break;
         case 0xed: invalid_op(); break;
         case 0xee:
-            xor_a_n(read_operand());
+            xor_a_n(read_oper());
             break;
         case 0xef:
             rst_n(0x28);
             break;
         case 0xf0: // FF_READ
-            a = read_byte(0xFF00 + read_operand());
+            a = read_byte(0xFF00 + read_oper());
             break;
         case 0xf1:
             pop_rr(a, f);
@@ -1764,7 +1764,7 @@ void Cpu::run_instr(byte instr) {
             push_rr(a, f);
             break;
         case 0xf6:
-            or_a_n(read_operand());
+            or_a_n(read_oper());
             break;
         case 0xf7:
             rst_n(0x30);
@@ -1778,8 +1778,8 @@ void Cpu::run_instr(byte instr) {
             break;
         case 0xfa:
             {
-                byte low  = read_operand();
-                byte high = read_operand();
+                byte low  = read_oper();
+                byte high = read_oper();
 
                 a = read_byte(high << 8 | low);
             }
@@ -1790,7 +1790,7 @@ void Cpu::run_instr(byte instr) {
         case 0xfc: invalid_op(); break;
         case 0xfd: invalid_op(); break;
         case 0xfe:
-            cp_a_n(read_operand());
+            cp_a_n(read_oper());
             break;
         case 0xff:
             rst_n(0x38);
