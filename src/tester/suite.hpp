@@ -20,10 +20,11 @@ public:
         std::string name;
         std::string type;
 
-        bool changed;
-        bool created;
-        bool passed;
-        bool old_passed;
+        bool changed = false;
+        bool created = false;
+        bool passed = false;
+        bool old_passed = false;
+        bool timed_out = false;
     };
 
     TestSuite(const std::string &base_path);
