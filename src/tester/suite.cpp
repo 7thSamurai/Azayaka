@@ -4,26 +4,21 @@
 
 #include "tester/suite.hpp"
 #include "tester/csv_file.hpp"
-#include "core/gameboy.hpp"
-#include "core/cpu/cpu.hpp"
-#include "core/gpu/gpu.hpp"
-#include "core/rom/rom.hpp"
-#include "common/hash.hpp"
-#include "common/image.hpp"
+#include "tester/job.hpp"
 #include "common/string_utils.hpp"
 
 #include <iostream>
 #include <filesystem>
 #include <chrono>
 #include <algorithm>
+#include <utility>
 
 TestSuite::TestSuite(const std::string &base_path) {
     this->base_path = base_path;
 }
 
-bool TestSuite::run(const CsvFile &correct_results) {
-    // Grab the start time
-    auto start = std::chrono::steady_clock::now();
+bool TestSuite::prepare_jobs(std::vector<Job> &jobs) {
+    results_.clear();
 
     // Generate the path of the test suite
     auto suite_path = std::filesystem::path(base_path + "/" + name());
@@ -64,99 +59,48 @@ bool TestSuite::run(const CsvFile &correct_results) {
         return false;
     }
 
-    // Sort the ROMS alphabetically
+    // Sort the ROMs alphabetically
     std::sort(roms.begin(), roms.end());
 
-    std::cout << "\n\033[1;92m[======]\033[0m Running " << roms.size() << " tests from " << name() << " suite" << std::endl;
+    // Pre-allocate result slots so worker threads can write without locking
+    results_.resize(roms.size());
 
-    // Go through each ROM
-    unsigned int pass_count = 0;
-    for (const auto &rom_path : roms) {
-        auto start = std::chrono::steady_clock::now();
-        auto name  = rom_path.substr(suite_path.string().size()+1);
+    // Create the jobs for the tests
+    for (std::size_t i = 0; i < roms.size(); i++) {
+        const auto &rom_path = roms[i];
+        auto test_name = rom_path.substr(suite_path.string().size() + 1);
+        auto bmp_path  = results_path + std::filesystem::path(rom_path.substr(suite_path.string().size())).replace_extension().string() + ".bmp";
 
-        std::cout << "\033[1;92m[------]\033[0m " << name << std::flush;
-
-        std::string error;
-        GameBoy gb;
-
-        // Attempt to load the ROM
-        if (gb.load_rom(rom_path, error) < 0) {
-            std::cerr << "Error: Unable to load ROM " << rom_path << std::endl;
-            return false;
-        }
-
-        // Setup the Game Boy
-        gb.init();
-        gb.rom->set_save_enabled(false);
-        gb.gpu->set_render_enabled(false);
-
-        // Run until the test is complete, checking periodically to avoid overhead
-        while (!done(gb)) {
-            for (int i = 0; i < 4096; i++)
-                gb.cpu->step();
-        }
-
-        // Reenable rendering, finish the partial frame, and then render a complete frame
-        gb.gpu->set_render_enabled(true);
-        gb.run_frame();
-        gb.run_frame();
-
-        // Get the checksum of the old screenshot
-        auto bmp_path = results_path + std::filesystem::path(rom_path.substr(suite_path.string().size())).replace_extension().string() + ".bmp";
-        bool old_exists = std::filesystem::is_regular_file(std::filesystem::path(bmp_path));
-        auto old_checksum = Common::crc32(bmp_path);
-
-        // Make sure that all the required directories exist
+        // Create output parent directories upfront to avoid filesystem races across threads
         auto parent_path = std::filesystem::path(bmp_path).parent_path();
         if (!std::filesystem::is_directory(parent_path) && !std::filesystem::create_directories(parent_path)) {
             std::cerr << "Failed to create directories " << parent_path.string() << std::endl;
             return false;
         }
 
-        // Save a screenshot of the test results
-        if (Common::save_bmp(bmp_path, gb.get_screen_buffer(), 160, 144) < 0) {
-            std::cerr << "Failed to save BMP " << bmp_path << std::endl;
-            return false;
-        }
+        jobs.emplace_back(this, rom_path, std::move(test_name), std::move(bmp_path), i);
+    }
 
-        // Find the correct checksum
-        auto it = correct_results.find_row("name", name);
-        if (it == correct_results.end()) {
-            std::cerr << "Missing entry in CSV for " << name << std::endl;
-            return false;
-        }
+    return true;
+}
 
-        // Check if the test passed
-        auto new_checksum = Common::crc32(bmp_path);
-        auto correct_checksum = std::stoul(it->find("crc32")->second, 0, 16);
+bool TestSuite::run(const CsvFile &correct_results) {
+    // Grab the start time
+    auto start = std::chrono::steady_clock::now();
 
-        // Generate the result
-        Result result;
-        result.name       = name;
-        result.type       = this->name();
-        result.changed    = old_exists ? new_checksum != old_checksum : true;
-        result.created    = !old_exists;
-        result.passed     = new_checksum == correct_checksum;
-        result.old_passed = old_exists ? old_checksum == correct_checksum : false;
+    std::vector<Job> jobs;
+    if (!prepare_jobs(jobs))
+        return false;
 
-        // Check if the test passed
-        if (new_checksum == correct_checksum) {
-            std::cout << "\r\033[1;92m[PASSED]\033[0m ";
+    std::cout << "\n\033[1;92m[======]\033[0m Running " << jobs.size() << " tests from " << name() << " suite" << std::endl;
+
+    if (!Job::run_all(jobs, correct_results))
+        return false;
+
+    unsigned int pass_count = 0;
+    for (const auto &result : results_) {
+        if (result.passed)
             pass_count++;
-        }
-        else {
-            std::cout << "\r\033[1;91m[FAILED]\033[0m ";
-        }
-
-        // Add the result
-        results_.push_back(result);
-
-        // Find the time it took this test to run
-        auto end  = std::chrono::steady_clock::now();
-        auto time = std::chrono::duration_cast<std::chrono::milliseconds>(end - start);
-
-        std::cout << name << " (" << StringUtils::format_seconds(time) << ")" << std::endl;
     }
 
     // Find the total time it took this suite to run
@@ -164,8 +108,8 @@ bool TestSuite::run(const CsvFile &correct_results) {
     auto time = std::chrono::duration_cast<std::chrono::seconds>(end - start);
 
     // Print out status information
-    std::cout << "\033[1;92m[------]\033[0m Ran " << roms.size() << " tests (" << StringUtils::format_seconds(time) << " sec)" << std::endl;
-    std::cout << "\033[1;92m[------]\033[0m " << pass_count << "/" << roms.size() << " passed (" << (roms.size()-pass_count) << " failed)" << std::endl;
+    std::cout << "\033[1;92m[------]\033[0m Ran " << results_.size() << " tests (" << StringUtils::format_seconds(time) << " sec)" << std::endl;
+    std::cout << "\033[1;92m[------]\033[0m " << pass_count << "/" << results_.size() << " passed (" << (results_.size() - pass_count) << " failed)" << std::endl;
 
     return true;
 }

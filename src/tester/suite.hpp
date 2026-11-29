@@ -2,11 +2,14 @@
 //
 // SPDX-License-Identifier: MIT
 
+#pragma once
+
 #include <string>
 #include <vector>
 
 class GameBoy;
 class CsvFile;
+class Job;
 
 // Base test suite
 class TestSuite
@@ -25,6 +28,9 @@ public:
 
     TestSuite(const std::string &base_path);
     virtual ~TestSuite() = default;
+
+    // Discover ROMs and enqueue jobs for this suite
+    bool prepare_jobs(std::vector<Job> &jobs);
 
     // Run the test suite (Returns false if there are any errors getting the ROMs to run)
     bool run(const CsvFile &correct_results);
@@ -45,6 +51,8 @@ protected:
     std::string base_path;
 
 private:
+    friend class Job;
+
     std::vector<Result> results_;
 };
 

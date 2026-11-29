@@ -4,6 +4,7 @@
 
 #include "tester/tester.hpp"
 #include "tester/csv_file.hpp"
+#include "tester/job.hpp"
 #include "tester/suite.hpp"
 #include "common/string_utils.hpp"
 
@@ -33,7 +34,7 @@ bool Tester::run(const std::string &results_csv, const std::vector<std::string> 
     }
 
     std::cout << "\r\033[1;92m[======]\033[0m Starting Azayaka Tester..." << std::endl;
-    std::cout << "\r\033[1;92m[======]\033[0m Copyright (C) 2020-2026 Zach Collins" << std::endl;
+    std::cout << "\r\033[1;92m[======]\033[0m Copyright (C) 2020-2026 Zach Collins\n" << std::endl;
 
     // Attempt to load the correct results CSV
     CsvFile correct_results;
@@ -57,6 +58,28 @@ bool Tester::run(const std::string &results_csv, const std::vector<std::string> 
     }
 
     auto start = std::chrono::steady_clock::now();
+    std::vector<Job> jobs;
+    std::vector<TestSuite*> active_suites;
+
+    // Collect jobs across all selected suites so they run together in one pool
+    for (auto &suite : this->suites) {
+        // Check if this is one of the suites that were specified to run
+        if (suites.size() && std::find(suites.begin(), suites.end(), suite->name()) == suites.end())
+            continue;
+
+        std::size_t prev_size = jobs.size();
+        if (!suite->prepare_jobs(jobs))
+            return false;
+
+        std::cout << "\033[1;92m[======]\033[0m Found " << (jobs.size() - prev_size) << " tests in " << suite->name() << " suite" << std::endl;
+        active_suites.push_back(suite.get());
+    }
+
+    std::cout << "\n\033[1;92m[======]\033[0m Running " << jobs.size() << " tests..." << std::endl;
+
+    if (!Job::run_all(jobs, correct_results))
+        return false;
+
     std::vector<TestSuite::Result> changed;
 
     // Keep track of how many tests passed and failed
@@ -64,24 +87,21 @@ bool Tester::run(const std::string &results_csv, const std::vector<std::string> 
     unsigned int failed = 0;
     bool all_created = true;
 
-    // Run each suite
-    for (auto &suite : this->suites) {
-        // Check if this is one the of suites that were specified to run
-        if (suites.size() && std::find(suites.begin(), suites.end(), suite->name()) == suites.end())
-            continue;
+    std::cout << std::endl;
 
-        // Attempt to run the suite
-        if (!suite->run(correct_results))
-            return false;
+    for (auto *suite : active_suites) {
+        unsigned int suite_passed = 0;
+        const auto &suite_results = suite->results();
 
-        for (const auto &result : suite->results()) {
-            // Count the results
-            if (result.passed)
+        for (const auto &result : suite_results) {
+            if (result.passed) {
                 passed++;
-            else
+                suite_passed++;
+            }
+            else {
                 failed++;
+            }
 
-            // Check for change
             if (result.changed)
                 changed.push_back(result);
 
@@ -90,6 +110,10 @@ bool Tester::run(const std::string &results_csv, const std::vector<std::string> 
             if (!result.created)
                 all_created = false;
         }
+
+        std::cout << "\033[1;92m[------]\033[0m " << suite->name() << ": "
+                  << suite_passed << "/" << suite_results.size()
+                  << " passed (" << (suite_results.size() - suite_passed) << " failed)" << std::endl;
     }
 
     // Print out any changed results
@@ -150,7 +174,7 @@ bool Tester::gen_results(const std::string &path) {
     // Go through each suite
     for (auto &suite : suites) {
         // Skip any empty results
-        auto results = suite->results();
+        const auto &results = suite->results();
         if (results.empty())
             continue;
 

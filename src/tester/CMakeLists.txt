@@ -4,9 +4,12 @@
 
 project(Azayaka-tester)
 
+find_package(Threads REQUIRED)
+
 add_executable(
     Azayaka-tester
 	csv_file.cpp
+	job.cpp
 	main.cpp
 	suite.cpp
 	tester.cpp
@@ -14,4 +17,4 @@ add_executable(
 	suites/mooneye.cpp
 )
 
-target_link_libraries(Azayaka-tester PRIVATE core)
+target_link_libraries(Azayaka-tester PRIVATE core Threads::Threads)
