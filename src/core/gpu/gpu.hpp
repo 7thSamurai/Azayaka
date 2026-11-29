@@ -24,6 +24,8 @@ public:
     bool needs_refresh() const;
     void clear_refresh();
 
+    void set_render_enabled(bool render_enabled);
+
     const Color *get_screen_buffer() const;
 
     byte read(word address) override;
@@ -64,6 +66,7 @@ private:
 
     Color *screen_buffer;
     bool refresh_screen;
+    bool render_enabled;
 
     byte scan_line_row[160];
     bool scan_line_row_priority[160];

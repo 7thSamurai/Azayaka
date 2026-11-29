@@ -5,6 +5,8 @@
 #pragma once
 
 #include <string>
+#include <chrono>
+#include <iomanip>
 
 namespace StringUtils {
 
@@ -25,6 +27,24 @@ bool is_a_num16(const std::string &num);
 
 std::string ftos(float f, int precision=2);
 
-void to_upper(std::string &s);
+std::string to_lower(const std::string &s);
+std::string to_upper(const std::string &s);
+
+// Formats as a duration as seconds or milliseconds
+template <typename Rep, typename Period>
+std::string format_seconds(std::chrono::duration<Rep, Period> duration) {
+    std::ostringstream oss;
+
+    if (duration < std::chrono::seconds(1)) {
+        oss << std::chrono::duration_cast<std::chrono::milliseconds>(duration).count() << " ms";
+    }
+
+    else {
+        oss << std::fixed << std::setprecision(1)
+            << std::chrono::duration<double>(duration).count() << " s";
+    }
+
+    return oss.str();
+}
 
 } // StringUtils
