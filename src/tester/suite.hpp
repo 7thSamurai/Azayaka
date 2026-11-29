@@ -59,7 +59,7 @@ public:
 
 protected:
     // Optional per-test hook called after GameBoy::init() before execution
-    virtual std::unique_ptr<TestContext> begin_test(GameBoy &gb, const std::string &name) {
+    virtual std::unique_ptr<TestContext> begin_test(GameBoy &/*gb*/, const std::string &/*name*/) {
         return nullptr;
     }
 
@@ -67,7 +67,7 @@ protected:
     virtual bool done(GameBoy &gb) = 0;
 
     // Evaluates native pass/fail once done(gb) returns true
-    virtual CheckResult check_result(GameBoy &gb, const std::string &name, TestContext *context) {
+    virtual CheckResult check_result(GameBoy &/*gb*/, const std::string &/*name*/, TestContext * /*context*/) {
         return CheckResult::UseChecksum;
     }
 

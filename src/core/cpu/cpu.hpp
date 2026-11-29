@@ -61,7 +61,7 @@ private:
     inline void write_byte(word address, byte value);
     inline byte read_byte(word address);
     inline byte read_byte_inc_dec(word address);
-    inline byte read_operand();
+    inline byte read_oper();
     inline byte read_instr();
 
     static inline bool is_oam_addr(word address);

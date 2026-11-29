@@ -104,7 +104,7 @@ void Debugger::run_command(const std::string &command) {
     auto it = commands.find(tokens.at(0));
 
     if (it != commands.end()) {
-        if (it->second.num_of_args == -1 || it->second.num_of_args == tokens.size()-1)
+        if (it->second.num_of_args == -1 || it->second.num_of_args == static_cast<int>(tokens.size() - 1))
             (this->*it->second.func)(tokens);
         else
             print("Invalid number of arguments!");
@@ -379,7 +379,7 @@ void Debugger::command_break(const std::vector <std::string> &tokens) {
     add_breakpoint(address);
 }
 
-void Debugger::command_cartridge(const std::vector <std::string> &tokens) {
+void Debugger::command_cartridge(const std::vector <std::string> &/*tokens*/) {
     print("General:");
     print("    Type: " + get_rom_type());
     print("    Size: " + get_rom_size());
@@ -409,7 +409,7 @@ void Debugger::command_cartridge(const std::vector <std::string> &tokens) {
     }
 }
 
-void Debugger::command_continue(const std::vector <std::string> &tokens) {
+void Debugger::command_continue(const std::vector <std::string> &/*tokens*/) {
     activated = 0;
 }
 
@@ -462,7 +462,7 @@ void Debugger::command_help(const std::vector <std::string> &tokens) {
     }
 }
 
-void Debugger::command_lcd(const std::vector <std::string> &tokens) {
+void Debugger::command_lcd(const std::vector <std::string> &/*tokens*/) {
     int lcdc = get_memory8(0xFF40);
     int stat = get_memory8(0xFF41);
 
@@ -502,7 +502,7 @@ void Debugger::command_lcd(const std::vector <std::string> &tokens) {
     print("LYC: $" + StringUtils::hex(lyc));
 }
 
-void Debugger::command_list(const std::vector <std::string> &tokens) {
+void Debugger::command_list(const std::vector <std::string> &/*tokens*/) {
     std::vector <word> breakpoints;
     std::vector <word> watchpoints;
 
@@ -532,11 +532,11 @@ void Debugger::command_print(const std::vector <std::string> &tokens) {
     }
 }
 
-void Debugger::command_quit(const std::vector <std::string> &tokens) {
+void Debugger::command_quit(const std::vector <std::string> &/*tokens*/) {
     exit(0); // TODO
 }
 
-void Debugger::command_registers(const std::vector <std::string> &tokens) {
+void Debugger::command_registers(const std::vector <std::string> &/*tokens*/) {
     int f = get_reg8('f');
 
     print("AF = $" + StringUtils::hex(get_reg16('a', 'f')) + " ("
@@ -552,7 +552,7 @@ void Debugger::command_registers(const std::vector <std::string> &tokens) {
     print("SP = $" + StringUtils::hex(get_reg16('s', 'p')));
 }
 
-void Debugger::command_step(const std::vector <std::string> &tokens) {
+void Debugger::command_step(const std::vector <std::string> &/*tokens*/) {
     activated = 0;
     update();
     activated = 1;
